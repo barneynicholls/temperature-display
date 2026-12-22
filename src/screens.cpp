@@ -280,6 +280,15 @@ void failed(U8G2& u, const char* network, const char* advice1, const char* advic
   small(u, 0, 54, advice2);
 }
 
+void erasing(U8G2& u, int secondsLeft, int percent) {
+  char text[16];
+  small(u, 0, 4, "Erase saved Wi-Fi?");
+  snprintf(text, sizeof(text), "In %d second%s", secondsLeft, secondsLeft == 1 ? "" : "s");
+  medium(u, 20, text);
+  small(u, 0, 42, "Let go to cancel");
+  drawProgress(u, percent);
+}
+
 void updateCode(U8G2& u, const char* code) {
   small(u, 0, 4, "Update code");
   small(u, 0, 18, "Type on your phone");

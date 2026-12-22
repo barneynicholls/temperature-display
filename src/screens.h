@@ -47,6 +47,7 @@ void connecting(U8G2& u, const char* network, const char* step, int percent);
 void noNetwork(U8G2& u, const char* setupNetwork, const char* password);
 void failed(U8G2& u, const char* network, const char* advice1, const char* advice2);
 
+void erasing(U8G2& u, int secondsLeft, int percent);
 void updateCode(U8G2& u, const char* code);
 void updating(U8G2& u, const char* version, int percent);
 void updateFailed(U8G2& u, const char* version);

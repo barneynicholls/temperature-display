@@ -3,6 +3,7 @@
 #include <unity.h>
 
 #include "clock.h"
+#include "button.h"
 #include "log_format.h"
 #include "reading.h"
 #include "qr.h"
@@ -299,6 +300,55 @@ void test_new_codes_do_not_give_more_guesses() {
   TEST_ASSERT_FALSE(code.start(123456, 10000));
 }
 
+// Holds the button for a time, called every 10 ms as the main loop would.
+core::Button::Event hold(core::Button& button, uint32_t& now, uint32_t ms) {
+  core::Button::Event event = core::Button::Event::None;
+  for (uint32_t end = now + ms; now < end; now += 10) {
+    core::Button::Event e = button.update(true, now);
+    if (e != core::Button::Event::None) event = e;
+  }
+  return event;
+}
+
+void test_button_short_press() {
+  core::Button button;
+  uint32_t now = 1000;
+  button.update(false, now);
+  TEST_ASSERT_TRUE(hold(button, now, 150) == core::Button::Event::None);
+  TEST_ASSERT_EQUAL_UINT32(0, button.holding());
+  TEST_ASSERT_TRUE(button.update(false, now) == core::Button::Event::Pressed);
+  TEST_ASSERT_TRUE(button.update(false, now + 10) == core::Button::Event::None);
+  button.update(true, now + 20);  // contact bounce
+  TEST_ASSERT_TRUE(button.update(false, now + 25) == core::Button::Event::None);
+}
+
+void test_button_hold_can_be_cancelled() {
+  core::Button button;
+  uint32_t now = 1000;
+  button.update(false, now);
+  TEST_ASSERT_TRUE(hold(button, now, 4900) == core::Button::Event::None);
+  TEST_ASSERT_TRUE(button.holding() > 4000);
+  TEST_ASSERT_TRUE(button.update(false, now) == core::Button::Event::None);
+  TEST_ASSERT_EQUAL_UINT32(0, button.holding());
+  now += 10;
+  TEST_ASSERT_TRUE(hold(button, now, 5100) == core::Button::Event::Held);
+  TEST_ASSERT_TRUE(hold(button, now, 9000) == core::Button::Event::None);
+  TEST_ASSERT_TRUE(button.update(false, now) == core::Button::Event::None);
+}
+
+void test_button_ignores_what_it_did_not_see() {
+  core::Button stuck;
+  uint32_t now = 0;
+  TEST_ASSERT_TRUE(hold(stuck, now, 20000) == core::Button::Event::None);
+
+  // Two presses either side of a long file download are not a hold.
+  core::Button button;
+  button.update(false, 1000);
+  button.update(true, 1010);
+  TEST_ASSERT_TRUE(button.update(true, 20000) == core::Button::Event::None);
+  TEST_ASSERT_TRUE(button.update(false, 20010) == core::Button::Event::Pressed);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_average_rounds_and_resets);
@@ -323,5 +373,8 @@ int main() {
   RUN_TEST(test_update_code);
   RUN_TEST(test_update_code_stops_guessing);
   RUN_TEST(test_new_codes_do_not_give_more_guesses);
+  RUN_TEST(test_button_short_press);
+  RUN_TEST(test_button_hold_can_be_cancelled);
+  RUN_TEST(test_button_ignores_what_it_did_not_see);
   return UNITY_END();
 }
