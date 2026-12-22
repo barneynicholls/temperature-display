@@ -33,20 +33,22 @@ void handleReadings() {
   }
 }
 
+core::TapDetector tap;
+
+void IRAM_ATTR onButtonChange() { tap.edge(digitalRead(board::kButton) == LOW, millis()); }
+
 // A short press shows the next screen. A long hold erases all the saved networks.
 void handleButton() {
-  static core::Button button;
-  switch (button.update(digitalRead(board::kButton) == LOW, millis())) {
-    case core::Button::Event::None:
-      break;
-    case core::Button::Event::Pressed:
-      display::next();
-      break;
-    case core::Button::Event::Held:
-      network::forgetAll();
-      break;
+  static core::HoldTimer hold;
+  if (tap.take()) {
+    Serial.println("Button pressed");
+    display::next();
   }
-  display::setHolding(button.holding());
+  if (hold.update(digitalRead(board::kButton) == LOW, millis())) {
+    Serial.println("Button held, erasing the saved networks");
+    network::forgetAll();
+  }
+  display::setHolding(hold.holding());
 }
 
 }  // namespace
@@ -58,6 +60,7 @@ void setup() {
   cfg = config::load();
   wall_clock::setTimeZone(cfg.tz.c_str());
   pinMode(board::kButton, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(board::kButton), onButtonChange, CHANGE);
   display::begin();
   sensor::begin();
   storage::begin();

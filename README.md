@@ -59,7 +59,9 @@ can erase them all.
 An optional push button connects D3 to GND on the D1 mini. An ESP32-C3 uses its BOOT
 button (GPIO9).
 
-- **Short press:** shows the next screen and stays there for 30 seconds.
+- **Short press:** shows the next screen and stays there for 30 seconds. The screens are
+  the reading, the last 24 hours (once there are two hours of readings) and the
+  connection with its QR code, which only appears this way.
 - **Hold for five seconds:** erases the saved Wi-Fi networks. A countdown shows, and
   letting go cancels it. The name and other settings are kept.
 
@@ -70,7 +72,8 @@ USB flash instead of starting.
 
 The name sets the address: "My shed" becomes http://my-shed.local. Change it in
 Settings. Some Android phones and networks do not support `.local` addresses, so the
-screen also shows the IP address and a QR code that opens it.
+screen shows the IP address for a minute after joining. Pressing the button brings up a
+QR code that opens it.
 
 ## Updates
 

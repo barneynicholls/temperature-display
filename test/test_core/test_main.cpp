@@ -301,52 +301,54 @@ void test_new_codes_do_not_give_more_guesses() {
 }
 
 // Holds the button for a time, called every 10 ms as the main loop would.
-core::Button::Event hold(core::Button& button, uint32_t& now, uint32_t ms) {
-  core::Button::Event event = core::Button::Event::None;
-  for (uint32_t end = now + ms; now < end; now += 10) {
-    core::Button::Event e = button.update(true, now);
-    if (e != core::Button::Event::None) event = e;
-  }
-  return event;
+bool hold(core::HoldTimer& timer, uint32_t& now, uint32_t ms) {
+  bool complete = false;
+  for (uint32_t end = now + ms; now < end; now += 10) complete = timer.update(true, now) || complete;
+  return complete;
 }
 
-void test_button_short_press() {
-  core::Button button;
-  uint32_t now = 1000;
-  button.update(false, now);
-  TEST_ASSERT_TRUE(hold(button, now, 150) == core::Button::Event::None);
-  TEST_ASSERT_EQUAL_UINT32(0, button.holding());
-  TEST_ASSERT_TRUE(button.update(false, now) == core::Button::Event::Pressed);
-  TEST_ASSERT_TRUE(button.update(false, now + 10) == core::Button::Event::None);
-  button.update(true, now + 20);  // contact bounce
-  TEST_ASSERT_TRUE(button.update(false, now + 25) == core::Button::Event::None);
+void test_button_tap() {
+  core::TapDetector tap;
+  tap.edge(true, 1000);
+  tap.edge(false, 1003);  // contact bounce
+  tap.edge(true, 1005);
+  TEST_ASSERT_FALSE(tap.take());
+  tap.edge(false, 1150);
+  tap.edge(true, 1152);
+  tap.edge(false, 1155);
+  TEST_ASSERT_TRUE(tap.take());
+  TEST_ASSERT_FALSE(tap.take());
+
+  tap.edge(true, 2000);  // a hold is not a tap
+  tap.edge(false, 2000 + core::kTapMax);
+  TEST_ASSERT_FALSE(tap.take());
 }
 
 void test_button_hold_can_be_cancelled() {
-  core::Button button;
+  core::HoldTimer timer;
   uint32_t now = 1000;
-  button.update(false, now);
-  TEST_ASSERT_TRUE(hold(button, now, 4900) == core::Button::Event::None);
-  TEST_ASSERT_TRUE(button.holding() > 4000);
-  TEST_ASSERT_TRUE(button.update(false, now) == core::Button::Event::None);
-  TEST_ASSERT_EQUAL_UINT32(0, button.holding());
+  timer.update(false, now);
+  TEST_ASSERT_FALSE(hold(timer, now, 900));
+  TEST_ASSERT_EQUAL_UINT32(0, timer.holding());
+  TEST_ASSERT_FALSE(hold(timer, now, 4000));
+  TEST_ASSERT_TRUE(timer.holding() > 4000);
+  TEST_ASSERT_FALSE(timer.update(false, now));
+  TEST_ASSERT_EQUAL_UINT32(0, timer.holding());
   now += 10;
-  TEST_ASSERT_TRUE(hold(button, now, 5100) == core::Button::Event::Held);
-  TEST_ASSERT_TRUE(hold(button, now, 9000) == core::Button::Event::None);
-  TEST_ASSERT_TRUE(button.update(false, now) == core::Button::Event::None);
+  TEST_ASSERT_TRUE(hold(timer, now, 5100));
+  TEST_ASSERT_FALSE(hold(timer, now, 9000));
 }
 
-void test_button_ignores_what_it_did_not_see() {
-  core::Button stuck;
+void test_button_hold_needs_to_be_seen() {
+  core::HoldTimer stuck;
   uint32_t now = 0;
-  TEST_ASSERT_TRUE(hold(stuck, now, 20000) == core::Button::Event::None);
+  TEST_ASSERT_FALSE(hold(stuck, now, 20000));
 
   // Two presses either side of a long file download are not a hold.
-  core::Button button;
-  button.update(false, 1000);
-  button.update(true, 1010);
-  TEST_ASSERT_TRUE(button.update(true, 20000) == core::Button::Event::None);
-  TEST_ASSERT_TRUE(button.update(false, 20010) == core::Button::Event::Pressed);
+  core::HoldTimer timer;
+  timer.update(false, 1000);
+  timer.update(true, 1010);
+  TEST_ASSERT_FALSE(timer.update(true, 20000));
 }
 
 int main() {
@@ -373,8 +375,8 @@ int main() {
   RUN_TEST(test_update_code);
   RUN_TEST(test_update_code_stops_guessing);
   RUN_TEST(test_new_codes_do_not_give_more_guesses);
-  RUN_TEST(test_button_short_press);
+  RUN_TEST(test_button_tap);
   RUN_TEST(test_button_hold_can_be_cancelled);
-  RUN_TEST(test_button_ignores_what_it_did_not_see);
+  RUN_TEST(test_button_hold_needs_to_be_seen);
   return UNITY_END();
 }

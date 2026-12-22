@@ -37,6 +37,7 @@ struct Chart {
 
 void reading(U8G2& u, const Status& status, const Reading& r);
 void chart(U8G2& u, const Chart& c);
+void joined(U8G2& u, const char* address, const char* host);
 // host is without ".local". The QR code opens the device's page.
 void connection(U8G2& u, const char* address, const char* host, const char* network, int bars);
 void setupJoin(U8G2& u, const char* network, const char* password);

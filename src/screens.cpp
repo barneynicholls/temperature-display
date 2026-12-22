@@ -205,6 +205,17 @@ void chart(U8G2& u, const Chart& c) {
   smallRight(u, 127, 56, "Now");
 }
 
+void joined(U8G2& u, const char* address, const char* host) {
+  constexpr int kLine = 21;  // characters across the screen
+  char text[40];
+  small(u, 0, 4, "Connected, now open");
+  medium(u, 20, address);
+  bool fits = strlen(host) + strlen(".local") <= kLine;
+  snprintf(text, sizeof(text), "%s%s", host, fits ? ".local" : "");
+  small(u, 0, 42, text);
+  small(u, 0, 54, fits ? "on your phone" : ".local");
+}
+
 void connection(U8G2& u, const char* address, const char* host, const char* network, int bars) {
   constexpr int kLeft = 54;
   constexpr int kLine = 12;  // characters that fit beside the code

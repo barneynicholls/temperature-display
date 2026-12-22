@@ -32,7 +32,7 @@ uint32_t lastDraw = 0;
 uint32_t everydaySince = 0;
 bool everyday = false;
 
-enum class Page { Reading, Chart, Connection };
+enum class Page { Reading, Chart, Connection };  // Connection is the setup steps until joined
 Page page = Page::Reading;  // the everyday screen being shown
 bool picked = false;        // with the button, so stay on it for a while
 uint32_t pickedAt = 0;
@@ -145,17 +145,25 @@ bool available(Page p) {
   return true;
 }
 
-// Reading for 20 s, the chart for 5 s and the connection for 10 s. A problem keeps
-// the reading up, because that is where it is shown.
+// Someone is setting up the Wi-Fi, or there is none to join.
+bool settingUp() {
+  WifiState state = network::state();
+  return state == WifiState::Setup || state == WifiState::Failed ||
+         (state != WifiState::Connected && network::phonesJoined() > 0);
+}
+
+// Reading for 20 s and the chart for 5 s. A problem keeps the reading up, because that
+// is where it is shown. The connection, with its QR code, waits for the button.
 Page scheduledPage() {
+  if (settingUp()) return Page::Connection;
   uint32_t elapsed = millis() - everydaySince;
   if (!joined()) {
     bool offerSetup = network::portalOpen() && elapsed % 30000 >= 20000;
     return offerSetup ? Page::Connection : Page::Reading;
   }
-  uint32_t turn = elapsed % 35000;
-  if (!sensor::latest() || storage::error()[0] || turn < 20000) return Page::Reading;
-  if (turn >= 25000) return Page::Connection;
+  if (!sensor::latest() || storage::error()[0] || elapsed % 25000 < 20000) {
+    return Page::Reading;
+  }
   return chartReady() ? Page::Chart : Page::Reading;
 }
 
@@ -173,14 +181,16 @@ void showEveryday(const Config& c) {
     showChart(fahrenheit);
   } else if (joined()) {
     showConnection();
+  } else if (settingUp()) {
+    showSetupStep(c);
   } else {
     screens::noNetwork(u, network::apName().c_str(), c.apPassword.c_str());
   }
 }
 
 void showCountdown() {
-  uint32_t left = core::Button::kHold - holding;
-  screens::erasing(u, (left + 999) / 1000, holding * 100 / core::Button::kHold);
+  uint32_t left = core::HoldTimer::kHold - holding;
+  screens::erasing(u, (left + 999) / 1000, holding * 100 / core::HoldTimer::kHold);
 }
 
 void showConnecting(const char* step) {
@@ -233,12 +243,9 @@ void loop(const Config& c) {
     snprintf(step, sizeof(step), "%u of %u", number, count);
     showConnecting(step);
   } else if (network::justSetUp() && !skipJoined) {
-    showConnection();
+    screens::joined(u, network::address().c_str(), network::host());
   } else if (state == WifiState::Failed && network::inState() < kFailedFor) {
     showFailure();
-  } else if (state == WifiState::Setup || state == WifiState::Failed ||
-             (state != WifiState::Connected && network::phonesJoined() > 0)) {
-    showSetupStep(c);
   } else {
     everyday = true;
     if (!wasEveryday && !picked) everydaySince = millis();
