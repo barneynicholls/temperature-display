@@ -106,6 +106,18 @@ void drawQr(U8G2& u, const char* address) {
   u.setDrawColor(1);
 }
 
+// How much of a host name goes on the first line. A long one breaks after the last
+// hyphen that fits.
+int firstLine(const char* host, int limit) {
+  int length = strlen(host);
+  if (length <= limit) return length;
+  int first = limit;
+  for (int i = 0; i < limit; ++i) {
+    if (host[i] == '-' && length - i - 1 <= limit) first = i + 1;
+  }
+  return first;
+}
+
 void drawProgress(U8G2& u, int percent) {
   u.drawFrame(0, 55, kWidth, 6);
   u.drawBox(0, 55, kWidth * percent / 100, 6);
@@ -206,14 +218,19 @@ void chart(U8G2& u, const Chart& c) {
 }
 
 void joined(U8G2& u, const char* address, const char* host) {
-  constexpr int kLine = 21;  // characters across the screen
-  char text[40];
   small(u, 0, 4, "Connected, now open");
   medium(u, 20, address);
-  bool fits = strlen(host) + strlen(".local") <= kLine;
-  snprintf(text, sizeof(text), "%s%s", host, fits ? ".local" : "");
-  small(u, 0, 42, text);
-  small(u, 0, 54, fits ? "on your phone" : ".local");
+  int first = firstLine(host, 21);
+  char text[40];
+  snprintf(text, sizeof(text), "%.*s%s", first, host, host[first] ? "" : ".local");
+  if (strlen(text) <= 21) {
+    small(u, 0, 42, text);
+    snprintf(text, sizeof(text), "%s%s", host + first, host[first] ? ".local" : "");
+    small(u, 0, 54, host[first] ? text : "on your phone");
+  } else {
+    small(u, 0, 42, host);
+    small(u, 0, 54, ".local");
+  }
 }
 
 void connection(U8G2& u, const char* address, const char* host, const char* network, int bars) {
@@ -223,15 +240,8 @@ void connection(U8G2& u, const char* address, const char* host, const char* netw
   drawBars(u, bars);
   drawQr(u, address);
 
-  // Break a long name after the last hyphen that fits.
   int length = strlen(host);
-  int first = length;
-  if (length > kLine) {
-    first = kLine;
-    for (int i = 0; i < kLine; ++i) {
-      if (host[i] == '-' && length - i - 1 <= kLine) first = i + 1;
-    }
-  }
+  int first = firstLine(host, kLine);
   char text[40];
   int y = 18;
   snprintf(text, sizeof(text), "%.*s", first, host);

@@ -3,13 +3,13 @@
   "builds": {
     "d1_mini": {
       "path": "firmware/d1_mini/firmware.bin",
-      "size": 485152,
-      "md5": "bfdb0d8c92b7f920628982b13f748cd1"
+      "size": 485280,
+      "md5": "fb0934e28209c8aa5717572385bcf624"
     },
     "esp32c3": {
       "path": "firmware/esp32c3/firmware.bin",
-      "size": 1060048,
-      "md5": "9c0cdcb7a22b45ab5c31fe6ad4e88e14"
+      "size": 1060192,
+      "md5": "608e269ff60cd702ec11764b7e2f029b"
     }
   }
 }
