@@ -1,0 +1,38 @@
+# Pushing a tag such as v0.1.0 builds both boards and publishes the images to
+# the public temperature-display-firmware repository. Only built images and the
+# manifest go there.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      FIRMWARE_VERSION: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install platformio intelhex
+      - run: pio test -e native
+      - run: pio run -e d1_mini -e esp32c3
+      - uses: actions/checkout@v4
+        with:
+          repository: barneynicholls/temperature-display-firmware
+          ssh-key: ${{ secrets.FIRMWARE_DEPLOY_KEY }}
+          path: public
+      - run: python scripts/package.py "$FIRMWARE_VERSION" public
+      - name: Publish
+        working-directory: public
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add manifest.json firmware
+          git commit -m "Firmware $FIRMWARE_VERSION"
+          git push
