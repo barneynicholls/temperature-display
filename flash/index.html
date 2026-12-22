@@ -32,6 +32,8 @@ button { font: inherit; padding: .6rem 1.2rem; }
 fetch('manifest.json', { cache: 'no-store' })
   .then((response) => (response.ok ? response.json() : Promise.reject()))
   .then(({ version }) => {
+    // A new address for each version, so the installer cannot use an older cached copy.
+    document.querySelector('esp-web-install-button').setAttribute('manifest', 'manifest.json?' + version);
     document.getElementById('install').hidden = false;
     document.getElementById('version').textContent = 'Version ' + version;
   })

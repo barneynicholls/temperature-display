@@ -130,7 +130,7 @@ async function connect() {
 function connected({ wifi, host }) {
   byId('connected-title').textContent = 'The display is on ' + wifi.ssid;
   byId('connected-note').textContent =
-    `Put your phone on ${wifi.ssid} too, then scan the code on the display or open its address.`;
+    `Put your phone on ${wifi.ssid} too, then open its address. If the display has a button, press it to see a code to scan.`;
   byId('host').textContent = 'http://' + host;
   byId('address').textContent = 'http://' + wifi.ip;
   byId('open').href = 'http://' + wifi.ip + '/';

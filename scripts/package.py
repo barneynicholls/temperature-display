@@ -33,6 +33,10 @@ BOARDS = [
 ]
 
 
+def md5(path):
+    return hashlib.md5(path.read_bytes()).hexdigest()
+
+
 def main(version, out):
     version = version.removeprefix("v")
     builds = []
@@ -44,13 +48,14 @@ def main(version, out):
         for offset, image in images:
             source = image if isinstance(image, Path) else ROOT / ".pio/build" / env / image
             shutil.copyfile(source, folder / source.name)
-            parts.append({"path": f"firmware/{env}/{source.name}", "offset": offset})
+            # The checksum keeps the browser from installing an older file from its cache.
+            parts.append({"path": f"firmware/{env}/{source.name}?{md5(source)}", "offset": offset})
         builds.append({"chipFamily": family, "parts": parts})
-        firmware = (folder / "firmware.bin").read_bytes()
+        firmware = folder / "firmware.bin"
         updates[env] = {
             "path": f"firmware/{env}/firmware.bin",
-            "size": len(firmware),
-            "md5": hashlib.md5(firmware).hexdigest(),
+            "size": firmware.stat().st_size,
+            "md5": md5(firmware),
         }
     manifest = {
         "name": "Temperature display",
