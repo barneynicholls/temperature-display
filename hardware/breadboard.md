@@ -1,0 +1,56 @@
+# Breadboard layout
+
+Wemos D1 mini on a half-size (400-point) breadboard. Not yet built or tested on hardware.
+
+![Breadboard layout](breadboard.svg)
+
+## Pin map
+
+| Signal | D1 mini | ESP32-C3 (planned, board not chosen) |
+|---|---|---|
+| Display SDA | D2 (GPIO4) | GPIO3 |
+| Display SCL | D1 (GPIO5) | GPIO10 |
+| SD SCK | D5 (GPIO14) | GPIO4 |
+| SD MISO | D6 (GPIO12) | GPIO5 |
+| SD MOSI | D7 (GPIO13) | GPIO6 |
+| SD CS | D0 (GPIO16) | GPIO7 |
+| DHT11 data | D4 (GPIO2) | GPIO1 (GPIO20 on a XIAO C3) |
+| Setup button to GND (optional) | D3 (GPIO0) | GPIO9 (BOOT button) |
+
+- On the D1 mini, D3 and D4 must be high at power-up and D8 must be low. SD CS is not on D8 because a card or module can pull it high.
+- On the C3, the modules avoid boot pins (2, 8, 9), flash pins (12 to 17) and USB pins (18, 19).
+
+## Placement
+
+- D1 mini: columns 1 to 8, pins in rows b and i, USB over the left end.
+- Display: a18 to a21 (GND, VCC, SCL, SDA).
+- DHT11: a27 to a29 (DATA, VCC, GND).
+- SD module: j20 to j25 (GND, VCC, MISO, MOSI, SCK, CS).
+- Rails: the top edge only. Red is 3.3 V, blue is GND.
+
+## Wires
+
+| # | For | Connection | From | To |
+|---|---|---|---|---|
+| 1 | Power | D1 mini GND to ground rail | a2 | blue rail |
+| 2 | Power | D1 mini 3V3 to 3.3 V rail | j1 | red rail |
+| 3 | Sensor | 3.3 V rail to DHT11 VCC | red rail | e28 |
+| 4 | Sensor | ground rail to DHT11 GND | blue rail | e29 |
+| 5 | Sensor | D1 mini D4 to DHT11 data | a3 | e27 |
+| 6 | Display | 3.3 V rail to display VCC | red rail | e19 |
+| 7 | Display | DHT11 GND column to display GND | d29 | d18 |
+| 8 | Display | D1 mini D1 to display SCL | a6 | c20 |
+| 9 | Display | D1 mini D2 to display SDA | a5 | b21 |
+| 10 | SD card | display GND column to SD GND | e18 | f20 |
+| 11 | SD card | D1 mini 5V to SD VCC | a1 | f21 |
+| 12 | SD card | D1 mini D5 to SD SCK | j5 | g24 |
+| 13 | SD card | D1 mini D6 to SD MISO | j4 | h22 |
+| 14 | SD card | D1 mini D7 to SD MOSI | j3 | i23 |
+| 15 | SD card | D1 mini D0 to SD CS | j6 | f25 |
+
+## Assumptions about the modules
+
+- Module pin orders vary. Follow the printed labels and move the jumpers to match.
+- The display is the 4-pin I2C type, probably at address 0x3C.
+- The SD module is the 6-pin type with its own 3.3 V regulator. A plain socket board must be powered from 3.3 V, not 5 V.
+- The DHT11 is on a 3-pin board with a pull-up. A bare sensor needs 10 kΩ from data to 3.3 V.
