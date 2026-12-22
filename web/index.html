@@ -57,22 +57,73 @@
 <main id="settings" hidden>
   <h1 class="hidden-title">Settings</h1>
   <form id="form">
-    <div class="field"><label for="set-name">Name</label><input id="set-name" maxlength="24" required></div>
+    <div class="field"><label for="set-name">Name</label><input id="set-name" maxlength="32" required autocomplete="off" aria-describedby="set-address">
+      <p class="small muted" id="set-address">Address: <b></b></p></div>
     <div class="field"><label for="set-unit">Temperature unit</label>
       <select id="set-unit"><option value="C">Celsius</option><option value="F">Fahrenheit</option></select></div>
     <div class="field"><label for="set-every">Save a reading every</label>
       <select id="set-every"><option value="60">1 minute</option><option value="300">5 minutes</option><option value="900">15 minutes</option><option value="3600">1 hour</option></select></div>
     <p id="save-problem" class="bad" role="alert" hidden></p>
+    <p id="moved" role="status" hidden>The display’s address is now <a></a>. The old one stops working.</p>
     <button class="button" id="save">Save</button>
   </form>
+  <h2 class="heading">Wi-Fi networks</h2>
+  <p class="small muted">The display joins the strongest saved network it can find.</p>
+  <ul id="saved"></ul>
+  <p id="forget-problem" class="bad" role="alert" hidden>That did not work. Try again.</p>
+  <a class="button plain" id="add" href="/setup.html">Add a network</a>
+  <p class="muted" id="full" hidden>Forget a network to add another.</p>
+  <h2 class="heading">Device</h2>
   <div class="rows">
-    <div class="row"><div><h2>Wi-Fi</h2><div class="muted" id="wifi"></div></div><a class="link" href="/setup.html">Change</a></div>
+    <div class="row"><div><h2>Software</h2><div class="muted" id="software" role="status"></div></div><button class="link" id="software-action" type="button" hidden></button></div>
     <div class="row"><div><h2>SD card</h2><div class="muted" id="card"></div></div><a class="link" href="#history">Files</a></div>
     <div class="row"><div><h2>Time zone</h2><div class="muted" id="zone"></div></div></div>
   </div>
 </main>
 
+<main id="update" class="setup" hidden>
+  <button class="link leave" type="button">Settings</button>
+  <h1>Version <span class="new-version"></span> is available</h1>
+  <p class="lead">You have version <span class="old-version"></span>. Your settings, saved networks and readings are kept.</p>
+  <p id="start-problem" class="bad" role="alert" hidden></p>
+  <button class="button start-update" type="button">Update</button>
+  <p class="small muted">Your phone downloads the update and sends it to the display, so it needs internet access and the same Wi-Fi as the display.</p>
+</main>
+
+<main id="update-code" class="setup" hidden>
+  <button class="link leave" type="button">Cancel</button>
+  <h1>Enter the code on the display</h1>
+  <p class="lead">This checks that the person updating it can see it. The code lasts 5 minutes.</p>
+  <form id="code-form">
+    <p id="code-problem" class="bad" role="alert" hidden></p>
+    <div class="field"><label for="code">6-digit code</label>
+      <input id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off"></div>
+    <button class="button">Install update</button>
+  </form>
+</main>
+
+<main id="updating" class="setup" hidden>
+  <h1>Updating to version <span class="new-version"></span></h1>
+  <div class="bar steady" id="update-bar" role="progressbar" aria-label="Update progress" aria-valuemin="0" aria-valuemax="100"><div></div></div>
+  <p id="update-step" role="status"></p>
+  <p class="lead">Keep the display plugged in and this page open. It restarts when it is done.</p>
+</main>
+
+<main id="update-done" class="setup" hidden>
+  <h1>Updated to version <span class="new-version"></span></h1>
+  <p class="lead">The display has restarted and is taking readings again.</p>
+  <a class="button" href="/">Done</a>
+</main>
+
+<main id="update-failed" class="setup" hidden>
+  <h1>The update didn’t finish</h1>
+  <p class="lead" id="update-problem" role="alert"></p>
+  <button class="button start-update" type="button">Try again</button>
+  <button class="link leave centre" type="button">Not now</button>
+</main>
+
 <script src="/api.js"></script>
 <script src="/index.js"></script>
+<script src="/settings.js"></script>
 </body>
 </html>

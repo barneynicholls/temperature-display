@@ -17,10 +17,10 @@ bool portalRunning = false;
 bool mdnsRunning = false;
 const String apSsid = "Temp-Setup";
 char hostname[25];
-String trySsid;
-String failedSsid;
-String tryPassword;
+SavedNetwork current = {};  // the one joined or being tried
+String failedName;
 const char* lastError = "";
+uint8_t order[core::kMaxNetworks];
 uint8_t phones = 0;
 bool pageSeen = false;
 
@@ -54,13 +54,53 @@ const char* describe(wl_status_t status) {
   return "timeout";
 }
 
-void onConnected() {
-  lastError = "";
-  Serial.printf("Joined %s, http://%s\n", trySsid.c_str(), WiFi.localIP().toString().c_str());
-  platform::startNtp(cfg->tz.c_str());
+void startMdns() {
   if (mdnsRunning) MDNS.end();
   mdnsRunning = MDNS.begin(hostname);
   if (mdnsRunning) MDNS.addService("http", "tcp", 80);
+}
+
+void onConnected() {
+  Serial.printf("Joined %s, http://%s\n", current.ssid.c_str(),
+                WiFi.localIP().toString().c_str());
+  platform::startNtp(cfg->tz.c_str());
+  startMdns();
+}
+
+// Puts the saved networks that are worth trying in order. Returns how many.
+uint8_t chooseCandidates(int found) {
+  int8_t rssi[core::kMaxNetworks] = {};
+  bool hidden[core::kMaxNetworks] = {};
+  uint8_t count = cfg->networks.size();
+  for (uint8_t i = 0; i < count; ++i) {
+    hidden[i] = cfg->networks[i].hidden;
+    for (int j = 0; j < found; ++j) {
+      if (WiFi.SSID(j) != cfg->networks[i].ssid) continue;
+      if (rssi[i] == 0 || WiFi.RSSI(j) > rssi[i]) rssi[i] = WiFi.RSSI(j);
+    }
+  }
+  return core::joinOrder(rssi, hidden, count, order);
+}
+
+void join() {
+  WiFi.scanDelete();
+  WiFi.disconnect();
+  WiFi.begin(current.ssid.c_str(), current.password.length() ? current.password.c_str() : nullptr);
+}
+
+void removeSaved(const String& ssid) {
+  auto& list = cfg->networks;
+  for (size_t i = list.size(); i-- > 0;) {
+    if (list[i].ssid == ssid) list.erase(list.begin() + i);
+  }
+}
+
+void saveCurrent() {
+  removeSaved(current.ssid);
+  auto& list = cfg->networks;
+  if (list.size() >= core::kMaxNetworks) list.pop_back();  // the oldest makes room
+  list.insert(list.begin(), current);
+  if (!config::save(*cfg)) Serial.println("Could not store the Wi-Fi details");
 }
 
 }  // namespace
@@ -76,9 +116,8 @@ void begin(Config& c) {
   platform::setHostName(hostname);
   WiFi.setAutoReconnect(true);
 
-  trySsid = c.ssid;
-  tryPassword = c.password;
-  flow.begin(c.ssid.length() > 0, millis());
+  if (c.networks.size() > core::kMaxNetworks) c.networks.resize(core::kMaxNetworks);
+  flow.begin(!c.networks.empty(), millis());
   setPortal(flow.portalOpen());
 }
 
@@ -88,28 +127,51 @@ void loop() {
 
   wl_status_t status = WiFi.status();
   WifiState before = flow.state();
-  WifiFlow::Actions act = flow.update(millis(), status == WL_CONNECTED, rejected(status),
-                                      phones > 0);
+  bool wasNew = flow.joiningNew();
+  bool wasJoining = flow.joining();
+  String tried = current.ssid;
+  WifiFlow::Inputs in = {};
+  in.linkUp = status == WL_CONNECTED && WiFi.SSID() == current.ssid;
+  in.rejected = rejected(status);
+  in.portalInUse = phones > 0;
+  if (before == WifiState::Connecting && !wasNew) {
+    int found = WiFi.scanComplete();
+    in.scanDone = found >= 0;
+    if (in.scanDone) in.candidates = chooseCandidates(found);
+  }
+
+  WifiFlow::Action action = flow.update(millis(), in);
+  if (wasJoining && (flow.state() != WifiState::Connecting || action == WifiFlow::Action::JoinSaved)) {
+    if (flow.state() == WifiState::Connected) {
+      if (failedName == tried) failedName = "";
+    } else if (wasNew || status != WL_NO_SSID_AVAIL) {
+      failedName = tried;
+      lastError = describe(status);
+    }
+  }
+  switch (action) {
+    case WifiFlow::Action::None:
+      break;
+    case WifiFlow::Action::Scan:
+      WiFi.scanDelete();
+      WiFi.disconnect();
+      WiFi.scanNetworks(true);
+      break;
+    case WifiFlow::Action::JoinSaved:
+      current = cfg->networks[order[flow.candidate()]];
+      join();
+      break;
+    case WifiFlow::Action::JoinNew:
+      join();
+      break;
+    case WifiFlow::Action::Save:
+      saveCurrent();
+      break;
+  }
 
   if (before == WifiState::Connecting &&
       (flow.state() == WifiState::Failed || flow.state() == WifiState::Offline)) {
-    lastError = describe(status);
     WiFi.disconnect();  // stop hunting, which would disturb the access point
-  }
-  if (act.join) {
-    WiFi.scanDelete();
-    WiFi.disconnect();
-    WiFi.begin(trySsid.c_str(), tryPassword.length() ? tryPassword.c_str() : nullptr);
-  }
-  if (act.saveNetwork) {
-    cfg->ssid = trySsid;
-    cfg->password = tryPassword;
-    if (!config::save(*cfg)) Serial.println("Could not store the Wi-Fi details");
-  }
-  if (act.restoreNetwork) {
-    failedSsid = trySsid;
-    trySsid = cfg->ssid;
-    tryPassword = cfg->password;
   }
   if (before != WifiState::Connected && flow.state() == WifiState::Connected) onConnected();
 
@@ -133,9 +195,16 @@ const char* stateName() {
   return "";
 }
 
+const String& failedSsid() { return failedName; }
 const char* error() { return lastError; }
 bool portalOpen() { return portalRunning; }
 bool joiningNew() { return flow.joiningNew(); }
+bool joiningSaved(uint8_t& number, uint8_t& count) {
+  number = flow.candidate() + 1;
+  count = flow.candidates();
+  return flow.joining() && !flow.joiningNew();
+}
+
 bool justSetUp() { return flow.justSetUp(millis()); }
 uint32_t inState() { return flow.inState(millis()); }
 uint8_t phonesJoined() { return phones; }
@@ -147,8 +216,9 @@ int signalBars() {
   int rssi = WiFi.RSSI();
   return rssi >= -60 ? 3 : rssi >= -72 ? 2 : 1;
 }
+
 const String& apName() { return apSsid; }
-String ssid() { return flow.state() == WifiState::Failed ? failedSsid : trySsid; }
+String ssid() { return current.ssid; }
 
 String address() {
   return WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString() : String();
@@ -156,22 +226,41 @@ String address() {
 
 const char* host() { return hostname; }
 
-void submit(const String& ssid, const String& password) {
-  trySsid = ssid;
-  tryPassword = password;
+const SavedNetwork* findSaved(const String& ssid) {
+  for (const SavedNetwork& network : cfg->networks) {
+    if (network.ssid == ssid) return &network;
+  }
+  return nullptr;
+}
+
+void submit(const SavedNetwork& network) {
+  current = network;
+  failedName = "";
   lastError = "";
   flow.submit(millis());
 }
 
-void forget() {
-  cfg->ssid = "";
-  cfg->password = "";
+void forget(const String& ssid) {
+  removeSaved(ssid);
   config::save(*cfg);
-  trySsid = "";
-  tryPassword = "";
-  lastError = "";
+  if (ssid != current.ssid) return;
   WiFi.disconnect();
-  flow.forget(millis());
+  current = {};
+  flow.begin(!cfg->networks.empty(), millis());
+}
+
+void forgetAll() {
+  cfg->networks.clear();
+  config::save(*cfg);
+  WiFi.disconnect();
+  current = {};
+  flow.begin(false, millis());
+}
+
+void nameChanged() {
+  core::hostName(hostname, sizeof(hostname), cfg->name.c_str());
+  platform::setHostName(hostname);  // the router sees it the next time we join
+  if (flow.state() == WifiState::Connected) startMdns();
 }
 
 }  // namespace network

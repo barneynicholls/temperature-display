@@ -4,6 +4,7 @@
 
 namespace board {
 constexpr const char* kName = "Wemos D1 mini";
+constexpr const char* kBuild = "d1_mini";  // names the matching update
 
 constexpr uint8_t kI2cSda = 4;   // D2
 constexpr uint8_t kI2cScl = 5;   // D1

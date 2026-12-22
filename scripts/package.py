@@ -1,8 +1,12 @@
-"""Collect built images and the ESP Web Tools manifest for the flashing page in flash/.
+"""Collect built images for the flashing page in flash/.
+
+Writes manifest.json for ESP Web Tools, and update.json for updates over Wi-Fi, which
+the Settings page in web/index.js reads.
 
 Usage: python scripts/package.py VERSION OUTPUT_DIR
 Build both boards first: FIRMWARE_VERSION=VERSION pio run -e d1_mini -e esp32c3
 """
+import hashlib
 import json
 import os
 import shutil
@@ -30,7 +34,9 @@ BOARDS = [
 
 
 def main(version, out):
+    version = version.removeprefix("v")
     builds = []
+    updates = {}
     for family, env, images in BOARDS:
         folder = out / "firmware" / env
         folder.mkdir(parents=True, exist_ok=True)
@@ -40,6 +46,12 @@ def main(version, out):
             shutil.copyfile(source, folder / source.name)
             parts.append({"path": f"firmware/{env}/{source.name}", "offset": offset})
         builds.append({"chipFamily": family, "parts": parts})
+        firmware = (folder / "firmware.bin").read_bytes()
+        updates[env] = {
+            "path": f"firmware/{env}/firmware.bin",
+            "size": len(firmware),
+            "md5": hashlib.md5(firmware).hexdigest(),
+        }
     manifest = {
         "name": "Temperature display",
         "version": version,
@@ -48,6 +60,8 @@ def main(version, out):
         "builds": builds,
     }
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    update = {"version": version, "builds": updates}
+    (out / "update.json").write_text(json.dumps(update, indent=2) + "\n")
 
 
 if __name__ == "__main__":

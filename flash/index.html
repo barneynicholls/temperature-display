@@ -27,6 +27,7 @@ button { font: inherit; padding: .6rem 1.2rem; }
 </div>
 <p id="version" role="status"></p>
 <p>To keep your Wi-Fi details when updating, leave "Erase device" unticked.</p>
+<p>After installing on a D1 mini, unplug it and plug it back in once. Later versions can then be installed from the display's Settings page.</p>
 <script>
 fetch('manifest.json', { cache: 'no-store' })
   .then((response) => (response.ok ? response.json() : Promise.reject()))

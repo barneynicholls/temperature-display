@@ -33,8 +33,12 @@ Config load() {
       const char* tz = doc["tz"] | "";
       if (core::validTimeZone(tz)) c.tz = tz;
       c.tzName = doc["tz_name"] | "";
-      c.ssid = doc["ssid"] | "";
-      c.password = doc["password"] | "";
+      for (JsonObjectConst n : doc["networks"].as<JsonArrayConst>()) {
+        c.networks.push_back({n["ssid"] | "", n["password"] | "", n["hidden"] | false});
+      }
+      // Versions up to 0.1.0-beta2 stored one network, without saying if it was hidden.
+      const char* ssid = doc["ssid"] | "";
+      if (ssid[0]) c.networks.push_back({ssid, doc["password"] | "", true});
       c.apPassword = doc["ap_password"] | "";
     }
     f.close();
@@ -53,8 +57,13 @@ bool save(const Config& c) {
   doc["log_interval_s"] = c.logInterval;
   doc["tz"] = c.tz;
   doc["tz_name"] = c.tzName;
-  doc["ssid"] = c.ssid;
-  doc["password"] = c.password;
+  JsonArray networks = doc["networks"].to<JsonArray>();
+  for (const SavedNetwork& network : c.networks) {
+    JsonObject n = networks.add<JsonObject>();
+    n["ssid"] = network.ssid;
+    n["password"] = network.password;
+    n["hidden"] = network.hidden;
+  }
   doc["ap_password"] = c.apPassword;
 
   // Write to the side first, so losing power midway keeps the old settings.

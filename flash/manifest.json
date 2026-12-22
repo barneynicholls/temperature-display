@@ -1,6 +1,6 @@
 {
   "name": "Temperature display",
-  "version": "0.1.0-beta2",
+  "version": "0.1.0-beta3",
   "new_install_prompt_erase": true,
   "builds": [
     {

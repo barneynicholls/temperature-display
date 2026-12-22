@@ -8,6 +8,7 @@ const PROBLEMS = {
 };
 
 let chosen = null;  // the picked network, or null when typing a hidden one's name
+let failed = '';    // a network that could not be joined
 
 function show(view) {
   for (const main of document.querySelectorAll('main')) main.hidden = main.id !== view;
@@ -33,6 +34,9 @@ function signal(rssi) {
 }
 
 async function search() {
+  show('choose');
+  byId('wifi-failed').hidden = !failed;
+  byId('wifi-failed').textContent = `Couldn’t connect to ${failed}. Its password may have changed.`;
   byId('again').disabled = true;
   byId('searching').textContent = 'Searching for networks';
   byId('networks').replaceChildren();
@@ -52,13 +56,22 @@ async function search() {
     const name = document.createElement('span');
     name.textContent = network.ssid;
     button.type = 'button';
-    button.append(name, signal(network.rssi));
+    button.append(name);
+    if (network.saved) {
+      const label = document.createElement('small');
+      label.textContent = network.ssid === failed ? 'Enter password' : 'Saved';
+      if (network.ssid === failed) label.className = 'bad';
+      button.append(label);
+    }
+    button.append(signal(network.rssi));
     button.addEventListener('click', () => pick(network));
     item.append(button);
     return item;
   }));
-  byId('searching').textContent = found.length
-    ? 'Choose the network it should use.' : 'No networks found. Move the display closer to your router.';
+  const saved = found.some((network) => network.saved);
+  byId('choose-title').textContent = saved ? 'Choose a network' : 'Connect the display to your Wi-Fi';
+  byId('searching').textContent = saved ? 'Saved networks connect without asking for the password.'
+    : found.length ? 'Choose the network it should use.' : 'No networks found. Move the display closer to your router.';
   byId('again').disabled = false;
 }
 
@@ -66,7 +79,8 @@ function pick(network) {
   chosen = network;
   byId('password').value = '';
   byId('ssid').value = network ? network.ssid : '';
-  if (network && !network.secure) return connect();
+  if (network && network.saved && network.ssid === failed && network.secure) return enter('password');
+  if (network && (network.saved || !network.secure)) return connect();
   enter();
 }
 
@@ -85,10 +99,15 @@ function enter(problem) {
 
 async function connect() {
   const ssid = byId('ssid').value;
+  const password = byId('password').value;
+  const request = { ssid };
+  // A saved network needs its password only when that has changed.
+  if (password || !chosen || !chosen.saved) request.password = password;
+  if (!chosen) request.hidden = true;
   byId('connecting-title').textContent = 'Connecting to ' + ssid;
   show('connecting');
   try {
-    await postJson('/api/wifi', { ssid, password: byId('password').value });
+    await postJson('/api/wifi', request);
   } catch (error) {
     return enter(error instanceof TypeError ? 'unreachable' : error.message);
   }
@@ -98,25 +117,29 @@ async function connect() {
     await wait(1500);
     const status = await getJson('/api/status').catch(() => null);
     if (!status) continue;
-    if (status.wifi.state === 'connected') return connected(status);
-    if (status.wifi.state === 'failed') return enter(status.wifi.error);
+    // After a failure the display goes back to a network it knows, so check the name.
+    const { wifi } = status;
+    if (wifi.failed && wifi.failed.ssid === ssid) {
+      failed = ssid;
+      return enter(wifi.failed.error);
+    }
+    if (wifi.state === 'connected' && wifi.ssid === ssid) return connected(status);
   }
 }
 
 function connected({ wifi, host }) {
   byId('connected-title').textContent = 'The display is on ' + wifi.ssid;
   byId('connected-note').textContent =
-    `Put your phone back on ${wifi.ssid} too, then open the address shown on the display.`;
-  byId('screen-address').textContent = wifi.ip;
-  byId('address').textContent = wifi.ip;
-  byId('host').textContent = host;
+    `Put your phone on ${wifi.ssid} too, then scan the code on the display or open its address.`;
+  byId('host').textContent = 'http://' + host;
+  byId('address').textContent = 'http://' + wifi.ip;
   byId('open').href = 'http://' + wifi.ip + '/';
   show('connected');
 }
 
 byId('again').addEventListener('click', search);
 byId('other').addEventListener('click', () => pick(null));
-byId('back').addEventListener('click', () => show('choose'));
+byId('back').addEventListener('click', search);
 byId('show').addEventListener('click', () => {
   const hidden = byId('password').type === 'password';
   byId('password').type = hidden ? 'text' : 'password';
@@ -127,5 +150,32 @@ byId('form').addEventListener('submit', (event) => {
   connect();
 });
 
-// One request at a time, because the device answers them in turn.
-getJson('/api/status').then(lendClock).catch(() => {}).then(search);
+byId('name').addEventListener('input', () => showAddress(byId('name'), byId('name-address').firstElementChild));
+byId('name-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  byId('name-problem').hidden = true;
+  try {
+    await postJson('/api/settings', { name: byId('name').value });
+    search();
+  } catch {
+    byId('name-problem').hidden = false;
+  }
+});
+
+async function start() {
+  // The display opens this page as "/" on its own network, and Settings links to it by name.
+  byId('settings').hidden = location.pathname === '/';
+  const status = await getJson('/api/status').catch(() => null);
+  if (!status) return search();
+  await lendClock(status).catch(() => {});
+  if (status.wifi.failed) failed = status.wifi.failed.ssid;
+
+  const join = sessionStorage.getItem('join');  // picked in Settings
+  sessionStorage.removeItem('join');
+  if (join) return pick({ ssid: join, secure: true, saved: true });
+  if (status.wifi.saved.length) return search();
+  byId('name').value = status.settings.name;
+  showAddress(byId('name'), byId('name-address').firstElementChild);
+  show('naming');
+}
+start();

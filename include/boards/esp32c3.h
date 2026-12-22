@@ -4,6 +4,7 @@
 
 namespace board {
 constexpr const char* kName = "ESP32-C3";
+constexpr const char* kBuild = "esp32c3";  // names the matching update
 
 constexpr uint8_t kI2cSda = 3;
 constexpr uint8_t kI2cScl = 10;

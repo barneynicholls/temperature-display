@@ -5,4 +5,6 @@
 namespace display {
 void begin();
 void loop(const Config& c);
+// Drawn at once, because an update holds up the loop.
+void showUpdating(const char* version, int percent);
 }  // namespace display

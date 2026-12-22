@@ -37,12 +37,18 @@ struct Chart {
 
 void reading(U8G2& u, const Status& status, const Reading& r);
 void chart(U8G2& u, const Chart& c);
-void connection(U8G2& u, const char* address, const char* network, const char* card);
+// host is without ".local". The QR code opens the device's page.
+void connection(U8G2& u, const char* address, const char* host, const char* network, int bars);
 void setupJoin(U8G2& u, const char* network, const char* password);
 void setupOpenPage(U8G2& u);
 void setupChoose(U8G2& u);
-void connecting(U8G2& u, const char* network, int percent);
-void connected(U8G2& u, const char* address);
+// step is "1 of 2" while trying saved networks, or "" for one that was just picked.
+void connecting(U8G2& u, const char* network, const char* step, int percent);
+void noNetwork(U8G2& u, const char* setupNetwork, const char* password);
 void failed(U8G2& u, const char* network, const char* advice1, const char* advice2);
+
+void updateCode(U8G2& u, const char* code);
+void updating(U8G2& u, const char* version, int percent);
+void updateFailed(U8G2& u, const char* version);
 
 }  // namespace screens

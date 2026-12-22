@@ -9,6 +9,7 @@
 #include "reading.h"
 #include "sensor.h"
 #include "storage.h"
+#include "updater.h"
 #include "wall_clock.h"
 #include "web.h"
 
@@ -33,7 +34,7 @@ void handleReadings() {
   }
 }
 
-// Holding the button for five seconds erases the Wi-Fi details.
+// Holding the button for five seconds erases all the saved networks.
 void handleButton() {
   static uint32_t pressedAt = 0;
   static bool done = false;
@@ -42,7 +43,7 @@ void handleButton() {
     done = false;
   } else if (!done && millis() - pressedAt >= kForgetHold) {
     done = true;
-    network::forget();
+    network::forgetAll();
   }
 }
 
@@ -68,6 +69,7 @@ void loop() {
   handleReadings();
   storage::loop();
   handleButton();
+  updater::loop();
   display::loop(cfg);
   delay(2);  // lets the radio run and the chip idle
 }
