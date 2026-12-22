@@ -4,6 +4,11 @@ Firmware for a small USB-powered temperature monitor: a DHT11 sensor, an SSD1306
 128x64 screen and a micro SD card for logging. It runs on a Wemos D1 mini (the
 default) or an ESP32-C3.
 
+## Flash from a browser
+
+Open the [flashing page](https://barneynicholls.github.io/temperature-display/flash/) in
+Chrome or Edge on a computer, plug the board in and press Install.
+
 ## Build
 
 Install [PlatformIO](https://platformio.org/), then:
@@ -46,8 +51,9 @@ the internet, because a phone on the setup network has none.
 
 ## Release
 
-Pushing a tag such as `v0.1.0` builds both boards and publishes the images to
-[temperature-display-firmware](https://github.com/barneynicholls/temperature-display-firmware),
-which serves the page that flashes a board from the browser. The workflow needs a
-deploy key with write access to that repository, saved here as the Actions secret
-`FIRMWARE_DEPLOY_KEY`.
+Pushing a tag such as `v0.1.0` builds both boards and puts the images in `flash/` on
+`main`. GitHub Pages serves that folder as the flashing page. It publishes the `main`
+branch from its root folder.
+
+`flash/manifest.json` and `flash/firmware/` are written by the release workflow. Do not
+edit them.

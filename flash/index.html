@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flash the temperature display</title>
+<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+<style>
+:root { color-scheme: light dark; }
+body { font: 17px/1.5 system-ui, sans-serif; max-width: 34rem; margin: 0 auto; padding: 2rem 1rem; }
+button { font: inherit; padding: .6rem 1.2rem; }
+</style>
+</head>
+<body>
+<h1>Flash the temperature display</h1>
+<ol>
+  <li>Connect the Wemos D1 mini or ESP32-C3 with a USB data cable.</li>
+  <li>Press Install and pick its serial port. The right firmware is chosen for you.</li>
+  <li>When it restarts, join the Wi-Fi network shown on its screen to set it up.</li>
+</ol>
+<div id="install" hidden>
+  <esp-web-install-button manifest="manifest.json">
+    <button slot="activate">Install</button>
+    <p slot="unsupported">This browser cannot flash boards. Use Chrome or Edge on a computer.</p>
+    <p slot="not-allowed">Open this page over https to flash a board.</p>
+  </esp-web-install-button>
+</div>
+<p id="version" role="status"></p>
+<p>To keep your Wi-Fi details when updating, leave "Erase device" unticked.</p>
+<script>
+fetch('manifest.json', { cache: 'no-store' })
+  .then((response) => (response.ok ? response.json() : Promise.reject()))
+  .then(({ version }) => {
+    document.getElementById('install').hidden = false;
+    document.getElementById('version').textContent = 'Version ' + version;
+  })
+  .catch(() => {
+    document.getElementById('version').textContent = 'No firmware has been published yet.';
+  });
+</script>
+</body>
+</html>
