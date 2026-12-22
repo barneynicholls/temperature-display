@@ -1,15 +1,47 @@
 {
-  "version": "0.1.0-beta5",
+  "version": "0.1.0-beta6",
+  "changes": [
+    {
+      "version": "0.1.0-beta6",
+      "changes": [
+        "Settings is now a short list. Name, Wi-Fi, Readings and Software each open their own page.",
+        "After an update, the display\u2019s page shows what has changed."
+      ]
+    },
+    {
+      "version": "0.1.0-beta5",
+      "changes": [
+        "The button now works during Wi-Fi setup too, and no longer misses presses.",
+        "The QR code appears only when you press the button to reach it."
+      ]
+    },
+    {
+      "version": "0.1.0-beta4",
+      "changes": [
+        "Press the button to change screens.",
+        "Hold the button for 5 seconds to erase the saved Wi-Fi networks. Let go before the countdown ends to cancel."
+      ]
+    },
+    {
+      "version": "0.1.0-beta3",
+      "changes": [
+        "The display remembers up to 8 Wi-Fi networks and joins the strongest one it can find.",
+        "Give the display a name to get an address such as http://my-shed.local.",
+        "A QR code on the small screen opens the display\u2019s page.",
+        "Install updates over Wi-Fi from Settings."
+      ]
+    }
+  ],
   "builds": {
     "d1_mini": {
       "path": "firmware/d1_mini/firmware.bin",
-      "size": 485280,
-      "md5": "fb0934e28209c8aa5717572385bcf624"
+      "size": 488352,
+      "md5": "eeb8dbd1fc453ef6a4907e378b774be9"
     },
     "esp32c3": {
       "path": "firmware/esp32c3/firmware.bin",
-      "size": 1060192,
-      "md5": "608e269ff60cd702ec11764b7e2f029b"
+      "size": 1063264,
+      "md5": "31156f00b1519579ef35f89aa27f025d"
     }
   }
 }

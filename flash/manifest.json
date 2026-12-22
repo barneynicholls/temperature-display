@@ -1,13 +1,13 @@
 {
   "name": "Temperature display",
-  "version": "0.1.0-beta5",
+  "version": "0.1.0-beta6",
   "new_install_prompt_erase": true,
   "builds": [
     {
       "chipFamily": "ESP8266",
       "parts": [
         {
-          "path": "firmware/d1_mini/firmware.bin?fb0934e28209c8aa5717572385bcf624",
+          "path": "firmware/d1_mini/firmware.bin?eeb8dbd1fc453ef6a4907e378b774be9",
           "offset": 0
         }
       ]
@@ -28,7 +28,7 @@
           "offset": 57344
         },
         {
-          "path": "firmware/esp32c3/firmware.bin?608e269ff60cd702ec11764b7e2f029b",
+          "path": "firmware/esp32c3/firmware.bin?31156f00b1519579ef35f89aa27f025d",
           "offset": 65536
         }
       ]
