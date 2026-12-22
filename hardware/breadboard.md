@@ -10,7 +10,7 @@ Wemos D1 mini on a half-size (400-point) breadboard. Not yet built or tested on 
 |---|---|---|
 | Display SDA | D2 (GPIO4) | GPIO3 |
 | Display SCL | D1 (GPIO5) | GPIO10 |
-| SD SCK | D5 (GPIO14) | GPIO4 |
+| SD CLK (SCK) | D5 (GPIO14) | GPIO4 |
 | SD MISO | D6 (GPIO12) | GPIO5 |
 | SD MOSI | D7 (GPIO13) | GPIO6 |
 | SD CS | D0 (GPIO16) | GPIO7 |
@@ -22,11 +22,11 @@ Wemos D1 mini on a half-size (400-point) breadboard. Not yet built or tested on 
 
 ## Placement
 
-- D1 mini: columns 1 to 8, pins in rows b and i, USB over the left end.
+- D1 mini: columns 1 to 8, pins in rows b and i, USB over the left end. Solder its headers on first.
 - Display: a18 to a21 (GND, VCC, SCL, SDA).
-- DHT11: a27 to a29 (DATA, VCC, GND).
-- SD module: j20 to j25 (GND, VCC, MISO, MOSI, SCK, CS).
-- Rails: the top edge only. Red is 3.3 V, blue is GND.
+- DHT11: a27 to a29 (GND, DATA, VCC). It stands upright with the sensor facing the bottom edge.
+- SD module: j20 to j25 (GND, MISO, CLK, MOSI, CS, 3V3), label side facing up.
+- Rails: the top edge only. Red is 3.3 V, blue is GND. The 5V pin is not used.
 
 ## Wires
 
@@ -34,23 +34,25 @@ Wemos D1 mini on a half-size (400-point) breadboard. Not yet built or tested on 
 |---|---|---|---|---|
 | 1 | Power | D1 mini GND to ground rail | a2 | blue rail |
 | 2 | Power | D1 mini 3V3 to 3.3 V rail | j1 | red rail |
-| 3 | Sensor | 3.3 V rail to DHT11 VCC | red rail | e28 |
-| 4 | Sensor | ground rail to DHT11 GND | blue rail | e29 |
-| 5 | Sensor | D1 mini D4 to DHT11 data | a3 | e27 |
+| 3 | Sensor | 3.3 V rail to DHT11 VCC | red rail | e29 |
+| 4 | Sensor | ground rail to DHT11 GND | blue rail | e27 |
+| 5 | Sensor | D1 mini D4 to DHT11 DATA | a3 | e28 |
 | 6 | Display | 3.3 V rail to display VCC | red rail | e19 |
-| 7 | Display | DHT11 GND column to display GND | d29 | d18 |
+| 7 | Display | DHT11 GND column to display GND | d27 | d18 |
 | 8 | Display | D1 mini D1 to display SCL | a6 | c20 |
 | 9 | Display | D1 mini D2 to display SDA | a5 | b21 |
 | 10 | SD card | display GND column to SD GND | e18 | f20 |
-| 11 | SD card | D1 mini 5V to SD VCC | a1 | f21 |
-| 12 | SD card | D1 mini D5 to SD SCK | j5 | g24 |
-| 13 | SD card | D1 mini D6 to SD MISO | j4 | h22 |
+| 11 | SD card | 3.3 V rail to SD 3V3 | red rail | i25 |
+| 12 | SD card | D1 mini D5 to SD CLK | j5 | g22 |
+| 13 | SD card | D1 mini D6 to SD MISO | j4 | h21 |
 | 14 | SD card | D1 mini D7 to SD MOSI | j3 | i23 |
-| 15 | SD card | D1 mini D0 to SD CS | j6 | f25 |
+| 15 | SD card | D1 mini D0 to SD CS | j6 | f24 |
 
-## Assumptions about the modules
+## Modules
 
-- Module pin orders vary. Follow the printed labels and move the jumpers to match.
-- The display is the 4-pin I2C type, probably at address 0x3C.
-- The SD module is the 6-pin type with its own 3.3 V regulator. A plain socket board must be powered from 3.3 V, not 5 V.
-- The DHT11 is on a 3-pin board with a pull-up. A bare sensor needs 10 kΩ from data to 3.3 V.
+The layout is matched to photos of the actual parts.
+
+- SD module: its supply pin is printed 3V3, so never connect it to 5 V. There are two, with headers on opposite faces. Use the one whose labels face up when plugged in. The other has its pins in the reverse order, which would swap 3.3 V and GND.
+- DHT11: use the 3-pin board. The bare 4-pin sensor has a different pin order and needs 10 kΩ from data to 3.3 V.
+- Display: 4-pin I2C, probably at address 0x3C (not confirmed).
+- If the board restarts or card writes fail, add 100 µF or more between the 3.3 V and GND rails.
