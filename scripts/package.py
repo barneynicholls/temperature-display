@@ -40,7 +40,7 @@ def md5(path):
 def main(version, out):
     version = version.removeprefix("v")
     changes = json.loads((ROOT / "web/changes.json").read_text())
-    if changes[0]["version"] != version:
+    if version != "dev" and changes[0]["version"] != version:
         raise SystemExit(f"Say what is new in {version} at the top of web/changes.json, then build again")
     builds = []
     updates = {}
