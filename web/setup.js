@@ -133,7 +133,7 @@ function connected({ wifi, host }) {
     `Put your phone on ${wifi.ssid} too, then open its address. If the display has a button, press it to see a code to scan.`;
   byId('host').textContent = 'http://' + host;
   byId('address').textContent = 'http://' + wifi.ip;
-  byId('open').href = 'http://' + wifi.ip + '/';
+  byId('open').href = 'http://' + wifi.ip + (location.pathname === '/' ? '/' : '/#settings/wifi');
   show('connected');
 }
 

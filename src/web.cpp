@@ -60,6 +60,7 @@ void getStatus() {
   JsonDocument doc;
   doc["device"] = network::apName();
   doc["version"] = FIRMWARE_VERSION;
+  doc["seen_version"] = cfg->seenVersion;
   doc["board"] = board::kName;
   doc["build"] = board::kBuild;
   doc["host"] = String(network::host()) + ".local";
@@ -262,6 +263,7 @@ void postSettings() {
     if (strlen(tzName) > 40) return sendError(400, "bad_tz");
     next.tzName = tzName;
   }
+  if (doc["changes_seen"] | false) next.seenVersion = FIRMWARE_VERSION;
   if (!config::save(next)) return sendError(500, "save_failed");
   bool renamed = next.name != cfg->name;
   *cfg = next;

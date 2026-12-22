@@ -112,6 +112,10 @@ because a phone on the setup network has none.
 
 ## Release
 
+Put what is new at the top of `web/changes.json` first, in words for the person using the
+display. Keep it to five short points. The device shows it after an update, and packaging stops
+if it is missing.
+
 Pushing a tag such as `v0.1.0` builds both boards and puts the images in `flash/` on
 `main`. Devices then offer it as an update. GitHub Pages serves that folder as the flashing page. It publishes the `main`
 branch from its root folder.

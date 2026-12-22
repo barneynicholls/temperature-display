@@ -39,6 +39,9 @@ def md5(path):
 
 def main(version, out):
     version = version.removeprefix("v")
+    changes = json.loads((ROOT / "web/changes.json").read_text())
+    if version != "dev" and changes[0]["version"] != version:
+        raise SystemExit(f"Say what is new in {version} at the top of web/changes.json, then build again")
     builds = []
     updates = {}
     for family, env, images in BOARDS:
@@ -65,7 +68,7 @@ def main(version, out):
         "builds": builds,
     }
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    update = {"version": version, "builds": updates}
+    update = {"version": version, "changes": changes, "builds": updates}
     (out / "update.json").write_text(json.dumps(update, indent=2) + "\n")
 
 

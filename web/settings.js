@@ -1,50 +1,104 @@
-// The Settings tab: name and units, saved Wi-Fi networks, and updates.
+// The Settings list and its pages: name, Wi-Fi networks, readings and software updates.
 const UPDATE_SITE = 'https://raw.githubusercontent.com/barneynicholls/temperature-display/main/flash/';
 const MAX_NETWORKS = 8;
+const CHECK_AGAIN_AFTER = 600000;  // ms
 
 let inRange = new Map();  // saved networks that were found, and their signal
 let asking = '';          // the network that "Forget" was pressed for
 let latest = null;        // the published version, from update.json
+let check = 'none';       // none, checking, current, available or failed
+let checkedAt = 0;
 
-function fillSettings() {
-  const { name, unit, log_interval_s: interval } = status.settings;
-  byId('set-name').value = name;
+function openSettings(page) {
+  if (page === 'name') fillName();
+  if (page === 'readings') fillReadings();
+  if (page === 'wifi') {
+    asking = '';
+    showNetworks();
+    findNetworks();
+  }
+  if (page === 'software') byId('start-problem').hidden = true;
+  if (page === 'changes') showAllChanges();
+  if ((!page || page === 'software') && Date.now() - checkedAt > CHECK_AGAIN_AFTER) checkForUpdate();
+}
+
+function showSettingsList() {
+  const { settings, sd, wifi, version } = status;
+  setText('name-now', settings.name);
+  setText('wifi-now', wifi.ip ? wifi.ssid : 'Not connected');
+  setText('readings-now', sd.error ? 'No SD card'
+    : `${settings.unit === 'F' ? 'Fahrenheit' : 'Celsius'}, saved every ${every(settings.log_interval_s)}`);
+  byId('readings-now').className = sd.error ? 'bad' : '';
+  setText('software-now', {
+    available: latest && `Version ${latest.version} is available`,
+    current: `Version ${version}, up to date`,
+    failed: `Version ${version}, couldn’t check for updates`,
+  }[check] || `Version ${version}`);
+  byId('software-now').className = check === 'available' ? 'news' : '';
+}
+
+/* Name and readings */
+
+function fillName() {
+  byId('set-name').value = status.settings.name;
   showAddress(byId('set-name'), byId('set-address').firstElementChild);
+  byId('moved').hidden = true;
+  resetForm(byId('name-form'));
+}
+
+function fillReadings() {
+  const { unit, log_interval_s: interval } = status.settings;
   byId('set-unit').value = unit;
   const select = byId('set-every');
   if (![...select.options].some((o) => Number(o.value) === interval)) {
     select.append(new Option(every(interval), interval));
   }
   select.value = interval;
+  resetForm(byId('readings-form'));
 }
 
-async function save(event) {
-  event.preventDefault();
-  const button = byId('save');
-  const name = byId('set-name').value;
-  const host = hostName(name);
+function resetForm(form) {
+  form.querySelector('.button').textContent = 'Save';
+  form.querySelector('.bad').hidden = true;
+}
+
+// Sends only the given settings. The device keeps the others.
+async function save(form, settings) {
+  const button = form.querySelector('.button');
+  resetForm(form);
   button.disabled = true;
-  byId('save-problem').hidden = true;
-  byId('moved').hidden = true;
+  let saved = true;
   try {
-    await postJson('/api/settings', {
-      name,
-      unit: byId('set-unit').value,
-      log_interval_s: Number(byId('set-every').value),
-    });
+    await postJson('/api/settings', settings);
     button.textContent = 'Saved';
-    if (host !== status.host) {
-      const link = byId('moved').querySelector('a');
-      link.textContent = link.href = 'http://' + host;
-      byId('moved').hidden = false;
-    }
-    await loadStatus();
-    await loadHistory().catch(() => {});
   } catch {
-    setText('save-problem', 'That was not saved. Try again.');
-    byId('save-problem').hidden = false;
+    saved = false;
+    form.querySelector('.bad').hidden = false;
   }
   button.disabled = false;
+  return saved;
+}
+
+async function saveName(event) {
+  event.preventDefault();
+  const name = byId('set-name').value;
+  const host = hostName(name);
+  byId('moved').hidden = true;
+  if (!await save(byId('name-form'), { name })) return;
+  if (host !== status.host) {
+    const link = byId('moved').querySelector('a');
+    link.textContent = link.href = 'http://' + host;
+    byId('moved').hidden = false;
+  }
+  await loadStatus();
+}
+
+async function saveReadings(event) {
+  event.preventDefault();
+  const settings = { unit: byId('set-unit').value, log_interval_s: Number(byId('set-every').value) };
+  if (!await save(byId('readings-form'), settings)) return;
+  await loadStatus();
+  await loadHistory().catch(() => {});
 }
 
 /* Saved networks */
@@ -76,8 +130,7 @@ function showNetworks() {
     note.className = 'small muted';
     actions.className = 'actions';
     if (confirming) {
-      note.textContent = (name === joined ? 'The display will leave this network. ' : '')
-        + 'You will need its password to use it again.';
+      note.textContent = name === joined ? 'The display will disconnect.' : 'You will need its password again.';
       actions.append(action('Keep', 'Keep ' + name, () => ask('')));
     } else if (name === joined) {
       note.textContent = `Connected, ${ip}`;
@@ -153,41 +206,50 @@ function isNewer(version, than) {
 }
 
 async function checkForUpdate() {
-  const have = `Version ${status.version}. `;
-  const button = byId('software-action');
-  button.hidden = true;
-  setText('software', have + 'Checking for updates.');
+  if (check === 'checking') return;
+  check = 'checking';
+  showSoftware();
   try {
     const response = await fetch(UPDATE_SITE + 'update.json', { cache: 'no-store' });
     if (!response.ok) throw new Error(response.status);
     latest = await response.json();
+    check = latest.builds[status.build] && isNewer(latest.version, status.version) ? 'available' : 'current';
+    checkedAt = Date.now();
   } catch {
-    latest = null;
-    setText('software', have + 'Couldn’t check for updates. Your phone needs internet access.');
-    button.textContent = 'Try again';
-    button.hidden = false;
-    return;
+    check = 'failed';
   }
-  const available = latest.builds[status.build] && isNewer(latest.version, status.version);
-  setText('software', have + (available ? `Version ${latest.version} is available.` : 'Up to date.'));
-  button.textContent = 'Update';
-  button.hidden = !available;
+  showSoftware();
+}
+
+function showSoftware() {
+  const { version } = status;
+  const kept = 'Your settings, saved networks and readings are kept.';
+  const [title, text, button] = {
+    checking: ['Checking for updates', `The display has version ${version}.`, ''],
+    available: [`Version ${latest?.version} is available`, `You have version ${version}. ${kept}`, ''],
+    current: ['Up to date', `The display has the newest version, ${version}.`, 'Check again'],
+    failed: ['Couldn’t check for updates',
+      `The display has version ${version}. Your phone needs internet access to look for a newer one.`, 'Try again'],
+  }[check];
+  setText('software-title', title);
+  setText('software-text', text);
+  byId('software-update').hidden = check !== 'available';
+  byId('check-again').hidden = !button;
+  setText('check-again', button);
+  setText('changes-link', check === 'available' && latest.changes
+    ? `What’s new in version ${latest.version}` : 'What’s new');
+  showSettingsList();
 }
 
 function showUpdateView(view) {
-  updating = true;
-  byId('name').hidden = true;
-  document.querySelector('nav').hidden = true;
+  showHeader(false);
   for (const span of document.querySelectorAll('.new-version')) span.textContent = latest.version;
-  for (const span of document.querySelectorAll('.old-version')) span.textContent = status.version;
   show(view);
 }
 
-function leaveUpdate() {
-  // Takes the code off the small screen.
+// Takes the code off the small screen if it was asked for and not used.
+function cancelCode() {
   if (!byId('update-code').hidden) postJson('/api/update/cancel', {}).catch(() => {});
-  updating = false;
-  showTab();
 }
 
 async function startUpdate() {
@@ -199,7 +261,7 @@ async function startUpdate() {
       ? 'There were too many wrong codes. Wait 5 minutes, then try again.'
       : 'The display didn’t answer. Try again.');
     byId('start-problem').hidden = false;
-    return showUpdateView('update');
+    return showUpdateView('settings-software');
   }
   byId('code').value = '';
   byId('code-problem').hidden = true;
@@ -281,6 +343,7 @@ async function waitForVersion(version) {
 
 async function install(code) {
   const build = latest.builds[status.build];
+  updating = true;
   showUpdateView('updating');
   try {
     showProgress('Downloading', 0);
@@ -289,7 +352,10 @@ async function install(code) {
     await send(file, code, build);
     showProgress('Restarting');
     await waitForVersion(latest.version);
-    showUpdateView('update-done');
+    // The new version's own page says what has changed.
+    sessionStorage.setItem('updated-from', status.version);
+    location.replace('/');
+    return;
   } catch (error) {
     const kept = `The display is still running version ${status.version} and nothing was lost. `;
     setText('update-problem', {
@@ -299,19 +365,89 @@ async function install(code) {
     }[error.message] || kept + 'Check that it has a good Wi-Fi signal, then try again.');
     showUpdateView('update-failed');
   }
+  updating = false;
 }
 
-async function openSettings() {
-  asking = '';
-  showNetworks();
-  await findNetworks();
-  if (!latest) await checkForUpdate();
+/* What's new */
+
+// The notes come with the firmware, so they work without internet access.
+const installedChanges = () => getJson('/changes.json').catch(() => []);
+
+function listChanges(changes) {
+  const list = document.createElement('ul');
+  list.className = 'changes';
+  list.append(...changes.map((change) => {
+    const item = document.createElement('li');
+    item.textContent = change;
+    return item;
+  }));
+  return list;
 }
 
-byId('form').addEventListener('submit', save);
-byId('form').addEventListener('input', () => setText('save', 'Save'));
+function versionHeading(version) {
+  const heading = document.createElement('h2');
+  heading.className = 'heading';
+  heading.textContent = 'Version ' + version;
+  return heading;
+}
+
+async function showAllChanges() {
+  const installed = await installedChanges();
+  const published = check === 'available' && latest.changes ? latest.changes : [];
+  const coming = published.filter(({ version }) => isNewer(version, status.version));
+  byId('all-changes').replaceChildren(...[...coming, ...installed].map(({ version, changes }) => {
+    const section = document.createElement('section');
+    const note = document.createElement('p');
+    note.className = 'small muted';
+    if (coming.some((entry) => entry.version === version)) note.textContent = 'Available to install';
+    if (version === status.version) note.textContent = 'On this display now';
+    section.append(versionHeading(version), note, listChanges(changes));
+    return section;
+  }));
+  markSeen();
+}
+
+// Shown when an update that this page started has finished.
+async function showUpdated() {
+  const from = sessionStorage.getItem('updated-from');
+  sessionStorage.removeItem('updated-from');
+  const entries = (await installedChanges()).filter(({ version }) => isNewer(version, from));
+  setText('updated-version', status.version);
+  byId('new-heading').hidden = entries.length !== 1;
+  byId('new-changes').replaceChildren(...entries.flatMap(({ version, changes }) => (
+    entries.length > 1 ? [versionHeading(version), listChanges(changes)] : [listChanges(changes)])));
+  updating = true;  // stay here until Done, whatever the address says
+  showHeader(false);
+  show('updated');
+}
+
+// For a phone that did not see the update finish. The device remembers whether the
+// notes have been read, because each phone and each address has its own storage.
+function showNotice() {
+  byId('notice').hidden = status.seen_version === status.version;
+  setText('notice-version', status.version);
+}
+
+function markSeen() {
+  if (status.seen_version === status.version) return;
+  status.seen_version = status.version;
+  showNotice();
+  postJson('/api/settings', { changes_seen: true }).catch(() => {});
+}
+
+function closeUpdated() {
+  updating = false;
+  markSeen();
+  showPage();
+}
+
+byId('name-form').addEventListener('submit', saveName);
+byId('readings-form').addEventListener('submit', saveReadings);
+for (const form of [byId('name-form'), byId('readings-form')]) form.addEventListener('input', () => resetForm(form));
 byId('set-name').addEventListener('input', () => showAddress(byId('set-name'), byId('set-address').firstElementChild));
-byId('software-action').addEventListener('click', () => (latest ? showUpdateView('update') : checkForUpdate()));
+byId('check-again').addEventListener('click', checkForUpdate);
 byId('code-form').addEventListener('submit', checkCode);
 for (const button of document.querySelectorAll('.start-update')) button.addEventListener('click', startUpdate);
-for (const button of document.querySelectorAll('.leave')) button.addEventListener('click', leaveUpdate);
+for (const button of document.querySelectorAll('.leave')) button.addEventListener('click', showPage);
+byId('changes-read').addEventListener('click', closeUpdated);
+byId('dismiss').addEventListener('click', markSeen);
