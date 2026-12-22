@@ -27,29 +27,29 @@ Wemos D1 mini on a half-size (400-point) breadboard. Not yet built or tested on 
 - DHT11: a27 to a29 (GND, DATA, VCC). It stands upright with the sensor facing the bottom edge.
 - SD module: j20 to j25 (GND, MISO, CLK, MOSI, CS, 3V3), label side facing up.
 - Button: across the centre gap, legs in e14, f14, e16 and f16.
-- Rails: the top edge only. Red is 3.3 V, blue is GND. The 5V pin is not used.
+- Rails: use only the pair along the top edge, next to row j and the SD module. Red is 3.3 V, blue is GND. The pair along the bottom edge, next to row a, is not connected to it. The 5V pin is not used.
 
 ## Wires
 
 | # | For | Connection | From | To |
 |---|---|---|---|---|
-| 1 | Power | D1 mini GND to ground rail | a2 | blue rail |
-| 2 | Power | D1 mini 3V3 to 3.3 V rail | j1 | red rail |
-| 3 | Sensor | 3.3 V rail to DHT11 VCC | red rail | e29 |
-| 4 | Sensor | ground rail to DHT11 GND | blue rail | e27 |
+| 1 | Power | D1 mini GND to top ground rail | a2 | top blue rail |
+| 2 | Power | D1 mini 3V3 to top 3.3 V rail | j1 | top red rail |
+| 3 | Sensor | top 3.3 V rail to DHT11 VCC | top red rail | e29 |
+| 4 | Sensor | top ground rail to DHT11 GND | top blue rail | e27 |
 | 5 | Sensor | D1 mini D4 to DHT11 DATA | a3 | e28 |
-| 6 | Display | 3.3 V rail to display VCC | red rail | e19 |
+| 6 | Display | top 3.3 V rail to display VCC | top red rail | e19 |
 | 7 | Display | DHT11 GND column to display GND | d27 | d18 |
 | 8 | Display | D1 mini D1 to display SCL | a6 | c20 |
 | 9 | Display | D1 mini D2 to display SDA | a5 | b21 |
 | 10 | SD card | display GND column to SD GND | e18 | f20 |
-| 11 | SD card | 3.3 V rail to SD 3V3 | red rail | i25 |
+| 11 | SD card | top 3.3 V rail to SD 3V3 | top red rail | i25 |
 | 12 | SD card | D1 mini D5 to SD CLK | j5 | g22 |
 | 13 | SD card | D1 mini D6 to SD MISO | j4 | h21 |
 | 14 | SD card | D1 mini D7 to SD MOSI | j3 | i23 |
 | 15 | SD card | D1 mini D0 to SD CS | j6 | f24 |
 | 16 | Button | D1 mini D3 to button | a4 | b14 |
-| 17 | Button | ground rail to button, opposite corner | blue rail | j16 |
+| 17 | Button | top ground rail to button, opposite corner | top blue rail | j16 |
 
 ## Modules
 
