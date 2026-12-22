@@ -7,7 +7,7 @@
       "chipFamily": "ESP8266",
       "parts": [
         {
-          "path": "firmware/d1_mini/firmware.bin",
+          "path": "firmware/d1_mini/firmware.bin?fb0934e28209c8aa5717572385bcf624",
           "offset": 0
         }
       ]
@@ -16,19 +16,19 @@
       "chipFamily": "ESP32-C3",
       "parts": [
         {
-          "path": "firmware/esp32c3/bootloader.bin",
+          "path": "firmware/esp32c3/bootloader.bin?61d9b0780b16a25647aad77cdab6df21",
           "offset": 0
         },
         {
-          "path": "firmware/esp32c3/partitions.bin",
+          "path": "firmware/esp32c3/partitions.bin?a039c66cd3488176037b616b7595fe72",
           "offset": 32768
         },
         {
-          "path": "firmware/esp32c3/boot_app0.bin",
+          "path": "firmware/esp32c3/boot_app0.bin?e6327541e2dc394ca2c3b3280ac0f39f",
           "offset": 57344
         },
         {
-          "path": "firmware/esp32c3/firmware.bin",
+          "path": "firmware/esp32c3/firmware.bin?608e269ff60cd702ec11764b7e2f029b",
           "offset": 65536
         }
       ]
