@@ -9,6 +9,30 @@ default) or an ESP32-C3.
 Open the [flashing page](https://barneynicholls.github.io/temperature-display/flash/) in
 Chrome or Edge on a computer, plug the board in and press Install.
 
+### "Failed to open serial port" on Windows
+
+The full message is "Failed to execute 'open' on 'SerialPort': Failed to open serial
+port". The board is listed, as `USB2.0-Ser! (COM8)` or similar, but the browser cannot
+open it.
+
+First close anything else that may be using the port, such as the Arduino IDE, a serial
+monitor or 3D printer software. Then replug the board and try again.
+
+If the message comes back, the driver for the D1 mini's CH340 USB chip may be too new.
+Version 3.9.2024.9 failed here and 3.7.2022.1 worked. To check and change it:
+
+1. In Device Manager, open **Ports (COM & LPT)**, double-click **USB-SERIAL CH340** and
+   look at the version on the **Driver** tab.
+2. If it is newer than 3.7.2022.1, click **Roll Back Driver**. If that is greyed out,
+   install the [3.7.2022.1 driver](https://web.archive.org/web/20220519153932/https://www.wch-ic.com/downloads/file/65.html).
+3. If the tab still shows the newer version, click **Update Driver**, **Browse my
+   computer for drivers**, **Let me pick from a list**, and choose 3.7.2022.1.
+4. Replug the board and try the flashing page again.
+
+Windows may update the driver again later.
+[Arduino's help article](https://support.arduino.cc/hc/en-us/articles/13148652511260-avrdude-ser-open-can-t-set-com-state-for-COMn)
+explains the problem and how to stop that.
+
 ## Build
 
 Install [PlatformIO](https://platformio.org/), then:
