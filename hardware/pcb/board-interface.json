@@ -1,0 +1,29 @@
+{
+  "revision": "0.1",
+  "units": "mm",
+  "coordinates": "Viewed from the front (display side). Origin at the lower left of the 88 x 42 box, X right, Y up. Heights are measured outward from the board face the part sits on.",
+  "assumed_note": "assumed: true means estimated from photos or typical parts; see measurements.md",
+  "board": {
+    "bounding_box": [0, 0, 88, 42],
+    "thickness": 1.6,
+    "outer_corner_radius": 2.0,
+    "outline_points_before_rounding": [[0, 42], [88, 42], [88, 0], [21, 0], [21, 35], [18.4, 35], [18.4, 29.2], [0, 29.2]],
+    "wall_slot": {"x": [18.4, 21.0], "y_top": 35.0, "top_end": "rounded, radius 1.3", "open": "bottom", "note": "Suggested wall x 18.8 to 20.6, y up to 33.5"}
+  },
+  "mounting_holes": {
+    "diameter": 2.7, "screw": "M2.5",
+    "centres": {"H1_upper_left": [3.5, 38.5], "H2_lower_middle": [24.5, 3.5], "H3_upper_right": [84.5, 38.5], "H4_lower_right": [84.5, 3.5]},
+    "note": "All four have a clear 7 mm circle on the back. Head diameter 5 max."
+  },
+  "parts": {
+    "dht11": {"side": "front, hanging in the cut-out", "box": [3.85, 0.4, 17.15, 29.0], "sensor_body_box": [4.3, 1.4, 16.7, 17.4], "module_board_front_face": 0.0, "sensor_front_above_board": 6.0, "socket_box": [6.7, 29.27, 14.3, 40.6], "socket_height": 2.6, "assumed": true},
+    "oled": {"side": "front", "box": [26.0, 15.8, 51.2, 41.0], "module_underside_height": 11.0, "glass_front_height": 14.0, "active_area_centre": [38.6, 28.7], "active_area_size": [21.7, 10.9], "flex_overhang_below_box": 0.5, "assumed": true},
+    "d1_mini": {"side": "back", "box": [53.8, 7.7, 88.0, 33.3], "module_underside_height": 11.0, "max_height": 15.0, "assumed": true},
+    "usb": {"side": "back", "faces": "+X", "centre_y": 20.5, "centre_height": 13.3, "shell_overhang_x": 0.5, "connector": "micro USB", "shell_size": [7.5, 2.7], "assumed": true},
+    "sd_module": {"side": "back", "box": [29.6, 24.0, 47.6, 42.0], "module_underside_height": 11.0, "module_top_height": 13.5, "socket_overhang_above_top_edge": 2.3, "assumed": true},
+    "sd_slot": {"side": "back", "faces": "+Y", "centre_x": 38.6, "centre_height": 10.0, "holder_width": 13.0, "note": "The card holder is on the module's inner face, between the module and the carrier", "assumed": true},
+    "button": {"side": "front", "faces": "+Y", "centre_x": 66.0, "centre_height": 3.5, "tip_y": 43.0, "actuator_diameter": 3.3, "body_box": [62.3, 34.5, 69.7, 41.8], "body_height": 7.0, "type": "right-angle 6 mm tactile, C&K PTS645Vx39 pattern", "assumed": true},
+    "capacitors": {"side": "front", "box": [29.0, 4.5, 47.0, 11.5], "max_height": 12.0}
+  },
+  "alternative_esp32c3_supermini": {"side": "back", "box": [65.5, 11.5, 88.0, 29.5], "usb": "USB-C, faces +X, same centre_y 20.5, centre_height about 13.5, overhangs about 1.5", "note": "Fitted instead of the D1 mini, so the case opening should be able to change", "assumed": true}
+}

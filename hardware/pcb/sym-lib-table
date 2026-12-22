@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "TempDisplay")(type "KiCad")(uri "${KIPRJMOD}/TempDisplay.kicad_sym")(options "")(descr "Parts for this board"))
+)
