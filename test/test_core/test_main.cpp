@@ -41,6 +41,24 @@ void test_ring_drops_oldest() {
   TEST_ASSERT_EQUAL_INT(4, ring[0]);
 }
 
+void test_temperature_range_skips_old_readings() {
+  core::Ring<core::Reading, 4> ring;
+  core::Range range;
+  TEST_ASSERT_FALSE(core::tempRange(ring, 0, range));
+  ring.push({10, 300, 500});
+  ring.push({20, 180, 500});
+  ring.push({30, 220, 500});
+  TEST_ASSERT_TRUE(core::tempRange(ring, 20, range));
+  TEST_ASSERT_EQUAL_INT(180, range.low);
+  TEST_ASSERT_EQUAL_INT(220, range.high);
+}
+
+void test_whole_degrees() {
+  TEST_ASSERT_EQUAL_INT(21, core::wholeDegrees(206, false));
+  TEST_ASSERT_EQUAL_INT(70, core::wholeDegrees(210, true));
+  TEST_ASSERT_EQUAL_INT(-1, core::wholeDegrees(-10, false));
+}
+
 void test_earlier_readings_are_dated() {
   TEST_ASSERT_EQUAL_UINT32(1797961600, core::epochAt(60, 100, 1797961640));
 }
@@ -97,10 +115,13 @@ void test_first_setup() {
   flow.submit(1000);
   TEST_ASSERT_TRUE(flow.update(1000, false, false, true).join);
   TEST_ASSERT_FALSE(flow.update(1100, false, false, true).join);
+  TEST_ASSERT_TRUE(flow.joiningNew());
   TEST_ASSERT_TRUE(flow.update(4000, true, false, true).saveNetwork);
   expectState(WifiState::Connected, flow);
   TEST_ASSERT_TRUE(flow.portalOpen());
+  TEST_ASSERT_TRUE(flow.justSetUp(5000));
   flow.update(4000 + WifiFlow::kPortalLinger, true, false, true);
+  TEST_ASSERT_FALSE(flow.justSetUp(4000 + WifiFlow::kPortalLinger));
   TEST_ASSERT_FALSE(flow.portalOpen());
 }
 
@@ -149,6 +170,7 @@ void test_short_dropout_is_ignored() {
   flow.begin(true, 0);
   flow.update(0, false, false, false);
   flow.update(1000, true, false, false);
+  TEST_ASSERT_FALSE(flow.justSetUp(1000));
   flow.update(1000 + WifiFlow::kDropGrace - 1, false, false, false);
   expectState(WifiState::Connected, flow);
   flow.update(1000 + WifiFlow::kDropGrace, false, false, false);
@@ -170,6 +192,8 @@ int main() {
   UNITY_BEGIN();
   RUN_TEST(test_average_rounds_and_resets);
   RUN_TEST(test_ring_drops_oldest);
+  RUN_TEST(test_temperature_range_skips_old_readings);
+  RUN_TEST(test_whole_degrees);
   RUN_TEST(test_earlier_readings_are_dated);
   RUN_TEST(test_csv_rows);
   RUN_TEST(test_log_file_names);

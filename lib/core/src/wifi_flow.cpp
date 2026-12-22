@@ -49,6 +49,7 @@ WifiFlow::Actions WifiFlow::update(uint32_t now, bool linkUp, bool rejected, boo
 
     case WifiState::Connecting:
       if (linkUp) {
+        newlyJoined_ = candidate_;
         if (candidate_) {
           candidate_ = false;
           saved_ = true;

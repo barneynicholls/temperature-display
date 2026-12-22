@@ -39,4 +39,6 @@ const Sample* latest() {
   return have && platform::uptime() - sample.uptime <= kStaleAfter ? &sample : nullptr;
 }
 
+const Sample* last() { return have ? &sample : nullptr; }
+
 }  // namespace sensor

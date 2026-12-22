@@ -32,6 +32,7 @@ Config load() {
       if (core::validLogInterval(interval)) c.logInterval = interval;
       const char* tz = doc["tz"] | "";
       if (core::validTimeZone(tz)) c.tz = tz;
+      c.tzName = doc["tz_name"] | "";
       c.ssid = doc["ssid"] | "";
       c.password = doc["password"] | "";
       c.apPassword = doc["ap_password"] | "";
@@ -51,6 +52,7 @@ bool save(const Config& c) {
   doc["unit"] = String(c.unit);
   doc["log_interval_s"] = c.logInterval;
   doc["tz"] = c.tz;
+  doc["tz_name"] = c.tzName;
   doc["ssid"] = c.ssid;
   doc["password"] = c.password;
   doc["ap_password"] = c.apPassword;

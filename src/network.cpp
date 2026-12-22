@@ -15,11 +15,14 @@ WifiFlow flow;
 DNSServer dns;
 bool portalRunning = false;
 bool mdnsRunning = false;
-String apSsid;
+const String apSsid = "Temp-Setup";
 char hostname[25];
 String trySsid;
+String failedSsid;
 String tryPassword;
 const char* lastError = "";
+uint8_t phones = 0;
+bool pageSeen = false;
 
 void setPortal(bool open) {
   if (open == portalRunning) return;
@@ -66,9 +69,6 @@ namespace network {
 
 void begin(Config& c) {
   cfg = &c;
-  char suffix[5];
-  snprintf(suffix, sizeof(suffix), "%04X", static_cast<unsigned>(platform::chipId() & 0xFFFF));
-  apSsid = String("TempDisplay-") + suffix;
   core::hostName(hostname, sizeof(hostname), c.name.c_str());
 
   WiFi.persistent(false);  // the only stored copy is ours
@@ -83,10 +83,13 @@ void begin(Config& c) {
 }
 
 void loop() {
+  phones = portalRunning ? WiFi.softAPgetStationNum() : 0;
+  if (phones == 0) pageSeen = false;
+
   wl_status_t status = WiFi.status();
   WifiState before = flow.state();
   WifiFlow::Actions act = flow.update(millis(), status == WL_CONNECTED, rejected(status),
-                                      portalRunning && WiFi.softAPgetStationNum() > 0);
+                                      phones > 0);
 
   if (before == WifiState::Connecting &&
       (flow.state() == WifiState::Failed || flow.state() == WifiState::Offline)) {
@@ -104,6 +107,7 @@ void loop() {
     if (!config::save(*cfg)) Serial.println("Could not store the Wi-Fi details");
   }
   if (act.restoreNetwork) {
+    failedSsid = trySsid;
     trySsid = cfg->ssid;
     tryPassword = cfg->password;
   }
@@ -131,8 +135,20 @@ const char* stateName() {
 
 const char* error() { return lastError; }
 bool portalOpen() { return portalRunning; }
+bool joiningNew() { return flow.joiningNew(); }
+bool justSetUp() { return flow.justSetUp(millis()); }
+uint32_t inState() { return flow.inState(millis()); }
+uint8_t phonesJoined() { return phones; }
+void setupPageOpened() { pageSeen = true; }
+bool setupPageSeen() { return pageSeen; }
+
+int signalBars() {
+  if (WiFi.status() != WL_CONNECTED) return 0;
+  int rssi = WiFi.RSSI();
+  return rssi >= -60 ? 3 : rssi >= -72 ? 2 : 1;
+}
 const String& apName() { return apSsid; }
-String ssid() { return trySsid; }
+String ssid() { return flow.state() == WifiState::Failed ? failedSsid : trySsid; }
 
 String address() {
   return WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString() : String();

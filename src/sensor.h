@@ -13,4 +13,6 @@ void begin();
 bool loop();
 // The latest sample, or nullptr if the sensor has not answered recently.
 const Sample* latest();
+// The last sample however old it is, or nullptr if there has never been one.
+const Sample* last();
 }  // namespace sensor

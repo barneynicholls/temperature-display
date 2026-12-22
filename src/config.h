@@ -5,8 +5,9 @@
 struct Config {
   String name = "Temperature";
   char unit = 'C';
-  uint16_t logInterval = 60;  // seconds
-  String tz = "GMT0BST,M3.5.0/1,M10.5.0";  // used only for the clock on the screen
+  uint16_t logInterval = 300;  // seconds
+  String tz = "UTC0";  // for the clock on the screen, in the form the C library uses
+  String tzName;       // such as "Europe/London", empty until a browser has set it
 
   String ssid;
   String password;

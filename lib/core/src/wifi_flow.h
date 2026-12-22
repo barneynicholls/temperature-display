@@ -38,6 +38,13 @@ class WifiFlow {
 
   WifiState state() const { return state_; }
   bool portalOpen() const { return portal_; }
+  // True while trying a network that was just entered, rather than the saved one.
+  bool joiningNew() const { return state_ == WifiState::Connecting && candidate_; }
+  // True for a minute after a newly entered network has worked.
+  bool justSetUp(uint32_t now) const {
+    return state_ == WifiState::Connected && newlyJoined_ && now - since_ < kPortalLinger;
+  }
+  uint32_t inState(uint32_t now) const { return now - since_; }
 
  private:
   void enter(WifiState s, uint32_t now);
@@ -47,6 +54,7 @@ class WifiFlow {
   uint32_t lastUp_ = 0;
   bool saved_ = false;
   bool candidate_ = false;
+  bool newlyJoined_ = false;
   bool portal_ = false;
   bool joinPending_ = false;
 };

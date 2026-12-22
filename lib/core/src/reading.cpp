@@ -19,4 +19,9 @@ Reading Averager::take(uint32_t uptime) {
   return r;
 }
 
+int wholeDegrees(int16_t tempC10, bool fahrenheit) {
+  float degrees = tempC10 / 10.0f;
+  return static_cast<int>(lroundf(fahrenheit ? degrees * 9 / 5 + 32 : degrees));
+}
+
 }  // namespace core

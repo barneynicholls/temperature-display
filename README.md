@@ -16,8 +16,8 @@ Pins are in `include/boards/`, one file per board.
 
 ## Wi-Fi setup
 
-With no saved network, the device opens its own, named `TempDisplay-` and four
-characters. The screen shows the name and password. Join it from a phone and the
+With no saved network, the device opens its own, named `Temp-Setup`. The screen
+shows the password and leads you through three steps. Join it from a phone and the
 setup page opens, or go to http://192.168.4.1. The device stores the details in its
 own flash once they work. If the saved network goes out of reach, the setup network
 comes back while the device keeps retrying. Holding the setup button for five
@@ -25,7 +25,7 @@ seconds erases the saved network.
 
 ## Logs
 
-One CSV file per UTC day in `/logs` on the card, with a row a minute by default.
+One CSV file per UTC day in `/logs` on the card, with a row every five minutes by default.
 The boards have no battery-backed clock, so the time comes from the internet, or
 from the phone that opens the setup page. Readings taken earlier are dated once the
 time is known. If it is still unknown after 15 minutes they go to `undated.csv` with
@@ -35,8 +35,14 @@ The web pages have no login. Anyone on the same network can open them.
 
 ## Web pages
 
-`web/` is gzipped into the firmware during the build. It must not load anything from
+`web/` holds the dashboard (`index.html`) and the Wi-Fi setup (`setup.html`). It is
+gzipped into the firmware during the build. It must not load anything from
 the internet, because a phone on the setup network has none.
+
+## Small screen
+
+`src/screens.cpp` draws each view and `src/display.cpp` picks which one to show. Rows
+0 to 15 are yellow on a two-colour module, so nothing is drawn across that line.
 
 ## Release
 

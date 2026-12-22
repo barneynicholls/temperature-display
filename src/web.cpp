@@ -71,6 +71,9 @@ void getStatus() {
   } else {
     doc["reading"] = nullptr;
   }
+  if (const sensor::Sample* s = sensor::last()) {
+    doc["last_reading_age_s"] = platform::uptime() - s->uptime;
+  }
 
   JsonObject wifi = doc["wifi"].to<JsonObject>();
   wifi["state"] = network::stateName();
@@ -93,11 +96,19 @@ void getStatus() {
   settings["unit"] = String(cfg->unit);
   settings["log_interval_s"] = cfg->logInterval;
   settings["tz"] = cfg->tz;
+  settings["tz_name"] = cfg->tzName;
   sendJson(200, doc);
+}
+
+bool onAccessPoint() {
+  return network::portalOpen() && server.client().localIP() == WiFi.softAPIP();
 }
 
 // The first call starts a scan. Call again until scanning is false.
 void getNetworks() {
+  // Counted here and not when the page is sent, because phones fetch the page by
+  // themselves to test the network. Only an open page runs the script that asks this.
+  if (onAccessPoint()) network::setupPageOpened();
   JsonDocument doc;
   JsonArray list = doc["networks"].to<JsonArray>();
   int found = WiFi.scanComplete();
@@ -178,6 +189,9 @@ void postSettings() {
     const char* tz = doc["tz"] | "";
     if (!core::validTimeZone(tz)) return sendError(400, "bad_tz");
     next.tz = tz;
+    const char* tzName = doc["tz_name"] | "";
+    if (strlen(tzName) > 40) return sendError(400, "bad_tz");
+    next.tzName = tzName;
   }
   if (!config::save(next)) return sendError(500, "save_failed");
   *cfg = next;
@@ -259,10 +273,6 @@ bool sendAsset(const char* path) {
     return true;
   }
   return false;
-}
-
-bool onAccessPoint() {
-  return network::portalOpen() && server.client().localIP() == WiFi.softAPIP();
 }
 
 void getRoot() { sendAsset(onAccessPoint() ? "/setup.html" : "/index.html"); }

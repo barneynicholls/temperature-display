@@ -6,19 +6,57 @@
 <title>Wi-Fi setup</title>
 <link rel="stylesheet" href="/style.css">
 </head>
-<body>
-<h1>Wi-Fi setup</h1>
-<form id="form">
-  <label>Network
-    <input id="ssid" list="networks" maxlength="32" autocapitalize="none" autocomplete="off" required>
-    <datalist id="networks"></datalist>
-  </label>
-  <label>Password
-    <input id="password" type="password" maxlength="64" autocomplete="off">
-  </label>
-  <button id="join">Join</button>
-</form>
-<p id="message" role="status">Looking for networks</p>
+<body class="setup">
+
+<main id="choose">
+  <h1>Connect the display to your Wi-Fi</h1>
+  <p class="lead" id="searching" role="status">Searching for networks</p>
+  <ul id="networks"></ul>
+  <div class="split">
+    <button class="link" id="again" type="button">Search again</button>
+    <button class="link" id="other" type="button">Hidden network</button>
+  </div>
+  <p class="small muted">Can’t see yours? The display only works with 2.4 GHz Wi-Fi. If your router has separate 2.4 and 5 GHz names, use the 2.4 GHz one.</p>
+</main>
+
+<main id="enter" hidden>
+  <button class="link" id="back" type="button">All networks</button>
+  <h1 id="enter-title"></h1>
+  <form id="form">
+    <p id="problem" class="bad" role="alert" hidden></p>
+    <div class="field" id="ssid-field">
+      <label for="ssid">Network name</label>
+      <input id="ssid" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false">
+    </div>
+    <div class="field" id="password-field">
+      <label for="password">Wi-Fi password</label>
+      <div class="password">
+        <input id="password" type="password" maxlength="64" autocomplete="off" autocapitalize="none" spellcheck="false">
+        <button id="show" type="button">Show</button>
+      </div>
+      <p class="small muted">The password is stored on the display and is only used to join this network.</p>
+    </div>
+    <button class="button" id="connect">Connect</button>
+  </form>
+</main>
+
+<main id="connecting" hidden>
+  <h1 id="connecting-title"></h1>
+  <div class="bar" role="progressbar" aria-label="Connecting"><div></div></div>
+  <p class="muted" role="status" id="connecting-note">This usually takes about 20 seconds. If your phone drops off the setup network, look at the display. It will show whether it connected.</p>
+</main>
+
+<main id="connected" hidden>
+  <h1 id="connected-title"></h1>
+  <p class="lead" id="connected-note"></p>
+  <div class="screen" aria-hidden="true"><div>Connected</div><strong id="screen-address"></strong>Open this address<br>on your phone</div>
+  <div class="rows">
+    <div class="row"><div><h2>Address</h2><div class="muted" id="address"></div></div></div>
+    <div class="row"><div><h2>Or try</h2><div class="muted" id="host"></div></div></div>
+  </div>
+  <a class="button" id="open">Open the display</a>
+</main>
+
 <script src="/api.js"></script>
 <script src="/setup.js"></script>
 </body>

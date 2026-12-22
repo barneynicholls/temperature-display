@@ -1,4 +1,4 @@
-// Everything drawn on the 128x64 SSD1306. The look lives only in display.cpp.
+// Chooses what the small screen shows. The drawing is in screens.cpp.
 #pragma once
 #include "config.h"
 

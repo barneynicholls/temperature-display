@@ -7,22 +7,71 @@
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<h1 id="name">Temperature</h1>
-<p class="now" id="temperature">--</p>
-<p id="humidity"></p>
-<p id="state" role="status"></p>
-<h2>Last 24 hours</h2>
-<svg id="chart" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Temperature over the last 24 hours"><polyline id="line"/></svg>
-<h2>Logs</h2>
-<ul id="logs"></ul>
-<h2>Settings</h2>
-<form id="form">
-  <label>Name <input id="set-name" maxlength="24" required></label>
-  <label>Unit <select id="set-unit"><option value="C">Celsius</option><option value="F">Fahrenheit</option></select></label>
-  <label>Log every (seconds) <input id="set-interval" type="number" min="10" max="3600" required></label>
-  <button>Save</button>
-</form>
-<p><a href="/setup.html">Change Wi-Fi network</a></p>
+<div id="name">Temperature</div>
+<nav aria-label="Pages"><a href="#now">Now</a><a href="#history">History</a><a href="#settings">Settings</a></nav>
+
+<main id="now">
+  <h1 class="label">Temperature</h1>
+  <div id="temperature">--</div>
+  <div class="split humidity"><h2 class="label">Humidity</h2><div id="humidity">--</div></div>
+  <div class="split section"><h2>Last 24 hours</h2><div class="muted" id="day-range"></div></div>
+  <svg viewBox="0 0 350 120" preserveAspectRatio="none" role="img" aria-label="Temperature over the last 24 hours">
+    <line x2="350"/><line x2="350" y1="120" y2="120"/><path class="temp"/>
+  </svg>
+  <div class="times"></div>
+  <p id="note" class="small muted" role="status"></p>
+</main>
+
+<main id="history" hidden>
+  <h1 class="hidden-title">History</h1>
+  <h2 class="heading">Last 24 hours</h2>
+  <p id="no-history" class="muted">There are no readings yet. The first appears once the display knows the time.</p>
+  <div id="charts" hidden>
+    <div class="split chart-title"><h2>Temperature</h2><div class="value" id="temp-at"></div></div>
+    <div class="chart">
+      <svg class="scrub" viewBox="0 0 350 120" preserveAspectRatio="none" role="img" aria-label="Temperature over the last 24 hours">
+        <line x2="350"/><line x2="350" y1="120" y2="120"/><path class="temp"/><line class="marker" y2="120"/>
+      </svg>
+      <div class="scale" id="temp-scale"><span></span><span></span></div>
+    </div>
+    <div class="times"></div>
+    <div class="small muted range" id="temp-range"></div>
+    <div class="split chart-title"><h2>Humidity</h2><div class="value" id="humid-at"></div></div>
+    <div class="chart">
+      <svg class="scrub" viewBox="0 0 350 120" preserveAspectRatio="none" role="img" aria-label="Humidity over the last 24 hours">
+        <line x2="350"/><line x2="350" y1="120" y2="120"/><path class="humid"/><line class="marker" y2="120"/>
+      </svg>
+      <div class="scale" id="humid-scale"><span></span><span></span></div>
+    </div>
+    <div class="times"></div>
+    <div class="small muted range" id="humid-range"></div>
+    <label for="when" class="split showing"><span class="muted">Showing</span><b id="when-text"></b></label>
+    <input id="when" type="range" min="0">
+  </div>
+  <h2 class="heading">Daily files</h2>
+  <ul id="files"></ul>
+  <p id="no-files" class="muted">There are no files on the SD card.</p>
+  <button class="link" id="older" type="button" hidden>Show older files</button>
+</main>
+
+<main id="settings" hidden>
+  <h1 class="hidden-title">Settings</h1>
+  <form id="form">
+    <div class="field"><label for="set-name">Name</label><input id="set-name" maxlength="24" required></div>
+    <div class="field"><label for="set-unit">Temperature unit</label>
+      <select id="set-unit"><option value="C">Celsius</option><option value="F">Fahrenheit</option></select></div>
+    <div class="field"><label for="set-every">Save a reading every</label>
+      <select id="set-every"><option value="60">1 minute</option><option value="300">5 minutes</option><option value="900">15 minutes</option><option value="3600">1 hour</option></select></div>
+    <p id="save-problem" class="bad" role="alert" hidden></p>
+    <button class="button" id="save">Save</button>
+  </form>
+  <div class="rows">
+    <div class="row"><div><h2>Wi-Fi</h2><div class="muted" id="wifi"></div></div><a class="link" href="/setup.html">Change</a></div>
+    <div class="row"><div><h2>SD card</h2><div class="muted" id="card"></div></div><a class="link" href="#history">Files</a></div>
+    <div class="row"><div><h2>Time zone</h2><div class="muted" id="zone"></div></div></div>
+  </div>
+</main>
+
 <script src="/api.js"></script>
 <script src="/index.js"></script>
 </body>
