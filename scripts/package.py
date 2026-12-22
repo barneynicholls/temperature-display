@@ -1,4 +1,4 @@
-"""Collect built images and the ESP Web Tools manifest for the public flashing site.
+"""Collect built images and the ESP Web Tools manifest for the flashing page in flash/.
 
 Usage: python scripts/package.py VERSION OUTPUT_DIR
 Build both boards first: FIRMWARE_VERSION=VERSION pio run -e d1_mini -e esp32c3

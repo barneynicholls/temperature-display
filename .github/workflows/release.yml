@@ -1,13 +1,12 @@
-# Pushing a tag such as v0.1.0 builds both boards and publishes the images to
-# the public temperature-display-firmware repository. Only built images and the
-# manifest go there.
+# Pushing a tag such as v0.1.0 builds both boards and puts the images in flash/
+# on main, where GitHub Pages serves them to the flashing page.
 name: Release
 on:
   push:
     tags: ["v*"]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   publish:
@@ -22,17 +21,14 @@ jobs:
       - run: pip install platformio intelhex
       - run: pio test -e native
       - run: pio run -e d1_mini -e esp32c3
-      - uses: actions/checkout@v4
-        with:
-          repository: barneynicholls/temperature-display-firmware
-          ssh-key: ${{ secrets.FIRMWARE_DEPLOY_KEY }}
-          path: public
-      - run: python scripts/package.py "$FIRMWARE_VERSION" public
+      - run: python scripts/package.py "$FIRMWARE_VERSION" "$RUNNER_TEMP/flash"
       - name: Publish
-        working-directory: public
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add manifest.json firmware
-          git commit -m "Firmware $FIRMWARE_VERSION"
-          git push
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r "$RUNNER_TEMP/flash/." flash/
+          git add flash
+          git commit -m "Publish firmware $FIRMWARE_VERSION"
+          git push origin main
