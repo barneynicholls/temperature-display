@@ -1,0 +1,8 @@
+/* Plain placeholder. The finished look comes from the UI design. */
+:root { color-scheme: light dark; }
+body { font: 16px/1.5 system-ui, sans-serif; max-width: 30rem; margin: 0 auto; padding: 1rem; }
+label { display: block; margin: 1rem 0; }
+input, select, button { font: inherit; display: block; width: 100%; box-sizing: border-box; padding: .6rem; }
+.now { font-size: 3rem; margin: 0; }
+svg { width: 100%; height: 8rem; }
+polyline { fill: none; stroke: currentColor; stroke-width: 2; vector-effect: non-scaling-stroke; }

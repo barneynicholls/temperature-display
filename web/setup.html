@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wi-Fi setup</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<h1>Wi-Fi setup</h1>
+<form id="form">
+  <label>Network
+    <input id="ssid" list="networks" maxlength="32" autocapitalize="none" autocomplete="off" required>
+    <datalist id="networks"></datalist>
+  </label>
+  <label>Password
+    <input id="password" type="password" maxlength="64" autocomplete="off">
+  </label>
+  <button id="join">Join</button>
+</form>
+<p id="message" role="status">Looking for networks</p>
+<script src="/api.js"></script>
+<script src="/setup.js"></script>
+</body>
+</html>

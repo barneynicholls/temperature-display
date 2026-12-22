@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Temperature</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<h1 id="name">Temperature</h1>
+<p class="now" id="temperature">--</p>
+<p id="humidity"></p>
+<p id="state" role="status"></p>
+<h2>Last 24 hours</h2>
+<svg id="chart" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Temperature over the last 24 hours"><polyline id="line"/></svg>
+<h2>Logs</h2>
+<ul id="logs"></ul>
+<h2>Settings</h2>
+<form id="form">
+  <label>Name <input id="set-name" maxlength="24" required></label>
+  <label>Unit <select id="set-unit"><option value="C">Celsius</option><option value="F">Fahrenheit</option></select></label>
+  <label>Log every (seconds) <input id="set-interval" type="number" min="10" max="3600" required></label>
+  <button>Save</button>
+</form>
+<p><a href="/setup.html">Change Wi-Fi network</a></p>
+<script src="/api.js"></script>
+<script src="/index.js"></script>
+</body>
+</html>
