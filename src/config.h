@@ -18,6 +18,9 @@ struct Config {
   String tzName;       // such as "Europe/London", empty until a browser has set it
 
   std::vector<SavedNetwork> networks;  // newest first
+  // The last version whose changes have been read. Empty after an update from
+  // 0.1.0-beta5 or earlier, which did not store it.
+  String seenVersion = FIRMWARE_VERSION;
   String apPassword;  // made up on first start and shown on the screen
 };
 

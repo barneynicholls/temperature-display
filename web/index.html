@@ -11,6 +11,7 @@
 <nav aria-label="Pages"><a href="#now">Now</a><a href="#history">History</a><a href="#settings">Settings</a></nav>
 
 <main id="now">
+  <div id="notice" class="notice" role="status" hidden><span>Updated to <span id="notice-version"></span>. <a href="#settings/software/new">What’s new</a></span><button id="dismiss" type="button" aria-label="Dismiss">×</button></div>
   <h1 class="label">Temperature</h1>
   <div id="temperature">--</div>
   <div class="split humidity"><h2 class="label">Humidity</h2><div id="humidity">--</div></div>
@@ -56,38 +57,78 @@
 
 <main id="settings" hidden>
   <h1 class="hidden-title">Settings</h1>
-  <form id="form">
+  <ul class="menu">
+    <li><a href="#settings/name"><span><b>Name</b><span id="name-now"></span></span></a></li>
+    <li><a href="#settings/wifi"><span><b>Wi-Fi</b><span id="wifi-now"></span></span></a></li>
+    <li><a href="#settings/readings"><span><b>Readings</b><span id="readings-now"></span></span></a></li>
+    <li><a href="#settings/software"><span><b>Software</b><span id="software-now" role="status"></span></span></a></li>
+  </ul>
+</main>
+
+<main id="settings-name" class="setup" hidden>
+  <a class="link" href="#settings">Settings</a>
+  <h1>Name</h1>
+  <form id="name-form">
     <div class="field"><label for="set-name">Name</label><input id="set-name" maxlength="32" required autocomplete="off" aria-describedby="set-address">
       <p class="small muted" id="set-address">Address: <b></b></p></div>
-    <div class="field"><label for="set-unit">Temperature unit</label>
-      <select id="set-unit"><option value="C">Celsius</option><option value="F">Fahrenheit</option></select></div>
-    <div class="field"><label for="set-every">Save a reading every</label>
-      <select id="set-every"><option value="60">1 minute</option><option value="300">5 minutes</option><option value="900">15 minutes</option><option value="3600">1 hour</option></select></div>
-    <p id="save-problem" class="bad" role="alert" hidden></p>
-    <p id="moved" role="status" hidden>The display’s address is now <a></a>. The old one stops working.</p>
-    <button class="button" id="save">Save</button>
+    <p class="bad" role="alert" hidden>That was not saved. Try again.</p>
+    <button class="button">Save</button>
+    <p id="moved" class="muted" role="status" hidden>The display’s address is now <a></a>. The old one stops working.</p>
   </form>
-  <h2 class="heading">Wi-Fi networks</h2>
-  <p class="small muted">The display joins the strongest saved network it can find.</p>
+</main>
+
+<main id="settings-wifi" class="setup" hidden>
+  <a class="link" href="#settings">Settings</a>
+  <h1>Wi-Fi</h1>
+  <p class="lead">The display joins the strongest saved network it can find.</p>
   <ul id="saved"></ul>
   <p id="forget-problem" class="bad" role="alert" hidden>That did not work. Try again.</p>
   <a class="button plain" id="add" href="/setup.html">Add a network</a>
   <p class="muted" id="full" hidden>Forget a network to add another.</p>
-  <h2 class="heading">Device</h2>
+</main>
+
+<main id="settings-readings" class="setup" hidden>
+  <a class="link" href="#settings">Settings</a>
+  <h1>Readings</h1>
+  <form id="readings-form">
+    <div class="field"><label for="set-unit">Temperature unit</label>
+      <select id="set-unit"><option value="C">Celsius</option><option value="F">Fahrenheit</option></select></div>
+    <div class="field"><label for="set-every">Save a reading every</label>
+      <select id="set-every"><option value="60">1 minute</option><option value="300">5 minutes</option><option value="900">15 minutes</option><option value="3600">1 hour</option></select></div>
+    <p class="bad" role="alert" hidden>That was not saved. Try again.</p>
+    <button class="button">Save</button>
+  </form>
   <div class="rows">
-    <div class="row"><div><h2>Software</h2><div class="muted" id="software" role="status"></div></div><button class="link" id="software-action" type="button" hidden></button></div>
     <div class="row"><div><h2>SD card</h2><div class="muted" id="card"></div></div><a class="link" href="#history">Files</a></div>
     <div class="row"><div><h2>Time zone</h2><div class="muted" id="zone"></div></div></div>
   </div>
 </main>
 
-<main id="update" class="setup" hidden>
-  <button class="link leave" type="button">Settings</button>
-  <h1>Version <span class="new-version"></span> is available</h1>
-  <p class="lead">You have version <span class="old-version"></span>. Your settings, saved networks and readings are kept.</p>
+<main id="settings-software" class="setup" hidden>
+  <a class="link" href="#settings">Settings</a>
+  <h1 id="software-title"></h1>
+  <p class="lead" id="software-text"></p>
   <p id="start-problem" class="bad" role="alert" hidden></p>
-  <button class="button start-update" type="button">Update</button>
-  <p class="small muted">Your phone downloads the update and sends it to the display, so it needs internet access and the same Wi-Fi as the display.</p>
+  <div id="software-update" hidden>
+    <button class="button start-update" type="button">Update</button>
+    <p class="small muted">Your phone downloads the update and sends it to the display, so it needs internet access and the same Wi-Fi as the display.</p>
+  </div>
+  <button class="button plain" id="check-again" type="button" hidden></button>
+  <ul class="menu"><li><a href="#settings/software/new"><b id="changes-link">What’s new</b></a></li></ul>
+</main>
+
+<main id="settings-changes" class="setup" hidden>
+  <a class="link" href="#settings/software">Software</a>
+  <h1>What’s new</h1>
+  <div id="all-changes"></div>
+</main>
+
+<main id="updated" class="setup" hidden>
+  <h1>Updated to version <span id="updated-version"></span></h1>
+  <h2 class="heading" id="new-heading">What’s new</h2>
+  <div id="new-changes"></div>
+  <button class="button" id="changes-read" type="button">Done</button>
+  <p class="small muted">You can read this again in Settings, under Software.</p>
 </main>
 
 <main id="update-code" class="setup" hidden>
@@ -107,12 +148,6 @@
   <div class="bar steady" id="update-bar" role="progressbar" aria-label="Update progress" aria-valuemin="0" aria-valuemax="100"><div></div></div>
   <p id="update-step" role="status"></p>
   <p class="lead">Keep the display plugged in and this page open. It restarts when it is done.</p>
-</main>
-
-<main id="update-done" class="setup" hidden>
-  <h1>Updated to version <span class="new-version"></span></h1>
-  <p class="lead">The display has restarted and is taking readings again.</p>
-  <a class="button" href="/">Done</a>
 </main>
 
 <main id="update-failed" class="setup" hidden>

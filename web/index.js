@@ -46,6 +46,8 @@ function showStatus() {
 
   setText('card', sd.error ? 'Not saving. Check the card' : 'Saving readings');
   setText('zone', settings.tz_name.split('/').pop().replace(/_/g, ' ') + ', set from your phone');
+  showSettingsList();
+  showNotice();
 }
 
 // An axis from round numbers with some room above and below the data.
@@ -164,17 +166,34 @@ function show(view) {
   scrollTo(0, 0);
 }
 
-function showTab() {
+const SETTINGS_PAGES = {
+  'settings/name': 'name',
+  'settings/wifi': 'wifi',
+  'settings/readings': 'readings',
+  'settings/software': 'software',
+  'settings/software/new': 'changes',
+};
+
+// Shows the page in the address, such as #history or #settings/wifi, so that the
+// phone's Back button works.
+function showPage() {
   if (updating) return;
-  const tab = ['history', 'settings'].find((id) => location.hash === '#' + id) || 'now';
-  byId('name').hidden = false;
-  document.querySelector('nav').hidden = false;
-  show(tab);
-  if (tab === 'settings' && status) openSettings();
+  cancelCode();
+  const address = location.hash.slice(1);
+  const page = SETTINGS_PAGES[address] || '';
+  const tab = page ? 'settings' : ['history', 'settings'].find((name) => name === address) || 'now';
+  showHeader(!page);
+  show(page ? 'settings-' + page : tab);
   for (const link of document.querySelectorAll('nav a')) {
     if (link.hash === '#' + tab) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
+  if (tab === 'settings' && status) openSettings(page);
+}
+
+function showHeader(visible) {
+  byId('name').hidden = !visible;
+  document.querySelector('nav').hidden = !visible;
 }
 
 async function loadStatus() {
@@ -205,7 +224,7 @@ async function loadFiles() {
   showFiles(FILES_SHOWN);
 }
 
-addEventListener('hashchange', showTab);
+addEventListener('hashchange', showPage);
 byId('when').addEventListener('input', showPoint);
 byId('older').addEventListener('click', () => showFiles(files.length));
 for (const chart of document.querySelectorAll('.scrub')) {
@@ -214,16 +233,16 @@ for (const chart of document.querySelectorAll('.scrub')) {
 }
 
 async function start() {
-  showTab();
+  showPage();
   // One request at a time, because the device answers them in turn.
   while (!status) {
     await loadStatus();
     if (!status) await wait(3000);
   }
-  fillSettings();
+  if (sessionStorage.getItem('updated-from')) await showUpdated();
+  else if (location.hash.startsWith('#settings')) showPage();
   await loadHistory().catch(() => {});
   await loadFiles().catch(() => {});
-  if (location.hash === '#settings') openSettings();
   // Leave the device to it while it installs an update.
   setInterval(() => updating || loadStatus(), 10000);
   setInterval(() => updating || loadHistory().catch(() => {}), 300000);

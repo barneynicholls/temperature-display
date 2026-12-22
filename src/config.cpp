@@ -39,6 +39,7 @@ Config load() {
       // Versions up to 0.1.0-beta2 stored one network, without saying if it was hidden.
       const char* ssid = doc["ssid"] | "";
       if (ssid[0]) c.networks.push_back({ssid, doc["password"] | "", true});
+      c.seenVersion = doc["seen_version"] | "";
       c.apPassword = doc["ap_password"] | "";
     }
     f.close();
@@ -64,6 +65,7 @@ bool save(const Config& c) {
     n["password"] = network.password;
     n["hidden"] = network.hidden;
   }
+  doc["seen_version"] = c.seenVersion;
   doc["ap_password"] = c.apPassword;
 
   // Write to the side first, so losing power midway keeps the old settings.
