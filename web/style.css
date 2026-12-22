@@ -36,6 +36,7 @@ ul { list-style: none; padding: 0; }
   background: var(--text); color: #FFF; font-weight: 600; text-decoration: none; cursor: pointer;
 }
 .button:hover { color: #FFF; }
+.button.plain { border: 1px solid var(--field); background: none; color: inherit; }
 .button:disabled { opacity: .6; cursor: default; }
 .link {
   display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none;
@@ -43,6 +44,7 @@ ul { list-style: none; padding: 0; }
 }
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field label { font-weight: 600; }
+.field b { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
 .field input, .field select {
   width: 100%; min-height: 52px; padding: 0 14px;
   border: 1px solid var(--field); border-radius: 8px; background: #FFF;
@@ -95,7 +97,18 @@ input[type=range] { width: calc(100% - 44px); height: 44px; margin: 0; accent-co
   padding: 14px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere;
 }
 
-/* Wi-Fi setup */
+#settings .heading { margin-top: 44px; }
+#settings .heading + p { margin: 6px 0 16px; }
+#settings .rows { margin-top: 16px; }
+#saved li {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 72px; padding: 10px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere;
+}
+#saved b { font-weight: 600; }
+.actions { display: flex; flex: none; gap: 20px; }
+#forget-problem { margin-bottom: 16px; }
+
+/* Wi-Fi setup and updates */
 .setup h1 { margin-top: 28px; font-size: 34px; font-weight: 600; line-height: 1.12; letter-spacing: -.025em; text-wrap: balance; overflow-wrap: anywhere; }
 .setup .link + h1 { margin-top: 12px; }
 .lead { margin-top: 12px; color: var(--muted); }
@@ -105,6 +118,8 @@ input[type=range] { width: calc(100% - 44px); height: 44px; margin: 0; accent-co
   width: 100%; min-height: 60px; padding: 0; border: 0; border-bottom: 1px solid var(--line);
   background: none; font-size: 19px; text-align: left; overflow-wrap: anywhere; cursor: pointer;
 }
+#networks span { flex: 1; }
+#networks small { font-size: 15px; color: var(--muted); }
 #networks svg { flex: none; width: 22px; height: 18px; }
 rect { fill: #C3CACE; }
 rect.on { fill: var(--text); }
@@ -113,13 +128,19 @@ rect.on { fill: var(--text); }
 .password input { padding-right: 80px; }
 .password button { position: absolute; right: 4px; top: 4px; height: 44px; padding: 0 14px; border: 0; background: none; font-weight: 600; cursor: pointer; }
 .failed .password input { border: 2px solid var(--hot); }
-#problem { font-weight: 600; }
+.setup .bad { font-weight: 600; }
+#wifi-failed { margin-top: 12px; }
+#networks .bad { color: var(--hot); font-weight: 400; }
 .bar { height: 4px; margin: 28px 0; border-radius: 2px; background: var(--line); overflow: hidden; }
 .bar div { width: 40%; height: 4px; border-radius: 2px; background: var(--text); animation: go 1.6s ease-in-out infinite alternate; }
+.steady { margin-bottom: 12px; }
+.steady div { width: 0; animation: none; }
 @keyframes go { to { transform: translateX(150%); } }
 @media (prefers-reduced-motion: reduce) { .bar div { animation: none; } }
-/* What the small screen shows once it is connected. */
-.screen { margin: 24px 0 28px; padding: 16px 18px 20px; border-radius: 6px; background: #050708; color: #7CC8FF; font: 15px/1.6 ui-monospace, Menlo, Consolas, monospace; }
-.screen div { color: #FFD83A; }
-.screen strong { display: block; margin: 8px 0; font: 600 28px/1.2 system-ui, sans-serif; }
-#connected .rows { margin: 0 0 28px; }
+#connected .rows { margin: 24px 0 28px; }
+#update .button { margin: 28px 0 16px; }
+#start-problem { margin-top: 20px; }
+#code { min-height: 64px; font-size: 28px; letter-spacing: .12em; font-variant-numeric: tabular-nums; }
+#update-step { font-weight: 600; font-variant-numeric: tabular-nums; }
+#update-done .button, #update-failed .button { margin-top: 28px; }
+.centre { display: flex; margin: 8px auto 0; }

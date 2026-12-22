@@ -10,6 +10,7 @@
 #include "sensor.h"
 #include "settings.h"
 #include "storage.h"
+#include "updater.h"
 #include "wall_clock.h"
 #include "web_assets.h"
 
@@ -60,6 +61,7 @@ void getStatus() {
   doc["device"] = network::apName();
   doc["version"] = FIRMWARE_VERSION;
   doc["board"] = board::kName;
+  doc["build"] = board::kBuild;
   doc["host"] = String(network::host()) + ".local";
   doc["uptime_s"] = platform::uptime();
 
@@ -81,6 +83,13 @@ void getStatus() {
   wifi["ip"] = network::address();
   if (network::state() == WifiState::Connected) wifi["rssi"] = WiFi.RSSI();
   wifi["error"] = network::error();
+  if (network::failedSsid().length()) {
+    JsonObject failed = wifi["failed"].to<JsonObject>();
+    failed["ssid"] = network::failedSsid();
+    failed["error"] = network::error();
+  }
+  JsonArray saved = wifi["saved"].to<JsonArray>();
+  for (const SavedNetwork& n : cfg->networks) saved.add(n.ssid);
 
   JsonObject time = doc["time"].to<JsonObject>();
   uint32_t now = wall_clock::now();
@@ -111,11 +120,11 @@ void getNetworks() {
   if (onAccessPoint()) network::setupPageOpened();
   JsonDocument doc;
   JsonArray list = doc["networks"].to<JsonArray>();
-  int found = WiFi.scanComplete();
-  // Scanning would break off an attempt to join.
+  // While the device is choosing a network itself, the scan is its own.
   bool busy = network::state() == WifiState::Connecting;
-  if (found == WIFI_SCAN_FAILED && !busy) WiFi.scanNetworks(true);
-  doc["scanning"] = found < 0 && !busy;
+  int found = busy ? WIFI_SCAN_RUNNING : WiFi.scanComplete();
+  if (found == WIFI_SCAN_FAILED) WiFi.scanNetworks(true);
+  doc["scanning"] = found < 0;
   for (int i = 0; i < found && list.size() < 20; ++i) {
     String ssid = WiFi.SSID(i);
     if (ssid.isEmpty()) continue;
@@ -132,6 +141,7 @@ void getNetworks() {
     entry["ssid"] = ssid;
     entry["rssi"] = WiFi.RSSI(i);
     entry["secure"] = platform::secureNetwork(i);
+    entry["saved"] = network::findSaved(ssid) != nullptr;
   }
   if (found >= 0) WiFi.scanDelete();
   sendJson(200, doc);
@@ -141,19 +151,78 @@ void postWifi() {
   JsonDocument doc;
   if (!readBody(doc)) return;
   const char* ssid = doc["ssid"] | "";
-  const char* password = doc["password"] | "";
   if (!core::validSsid(ssid)) return sendError(400, "bad_ssid");
+  const SavedNetwork* saved = network::findSaved(ssid);
+  if (saved && doc["password"].isNull()) {
+    network::submit(*saved);
+    return sendOk();
+  }
+  const char* password = doc["password"] | "";
   if (!core::validWifiPassword(password)) return sendError(400, "bad_password");
-  network::submit(ssid, password);
+  network::submit({ssid, password, doc["hidden"] | false});
   sendOk();
 }
 
 void postForget() {
   JsonDocument doc;
   if (!readBody(doc)) return;
+  String ssid = doc["ssid"] | "";
+  if (!network::findSaved(ssid)) return sendError(404, "not_found");
   sendOk();
-  delay(200);  // let the answer leave before the network goes
-  network::forget();
+  if (ssid == network::ssid()) delay(200);  // let the answer leave before the network goes
+  network::forget(ssid);
+}
+
+void postUpdateStart() {
+  JsonDocument doc;
+  if (!readBody(doc)) return;
+  if (!updater::code().start(platform::randomNumber(), millis())) {
+    return sendError(429, "too_many_tries");
+  }
+  sendOk();
+}
+
+void postUpdateCheck() {
+  JsonDocument doc;
+  if (!readBody(doc)) return;
+  if (updater::code().check(doc["code"] | "", millis())) return sendOk();
+  sendError(403, updater::code().active(millis()) ? "wrong_code" : "expired");
+}
+
+void postUpdateCancel() {
+  JsonDocument doc;
+  if (!readBody(doc)) return;
+  updater::code().cancel();
+  sendOk();
+}
+
+const char* updateError = "no_file";
+
+// Called for each piece of the firmware file as it arrives.
+void receiveUpdate() {
+  HTTPUpload& upload = server.upload();
+  if (upload.status == UPLOAD_FILE_START) {
+    updateError = updater::begin(server.arg("code"), server.arg("size").toInt(), server.arg("md5"),
+                                 server.arg("version"));
+  } else if (updateError[0]) {
+    return;  // already refused or failed, so let the rest go by
+  } else if (upload.status == UPLOAD_FILE_WRITE) {
+    updateError = updater::write(upload.buf, upload.currentSize);
+  } else if (upload.status == UPLOAD_FILE_END) {
+    updateError = updater::finish();
+  } else {
+    updater::abort();
+    updateError = "interrupted";
+  }
+}
+
+void postUpdate() {
+  // Without a file nothing was installed, and this still says so.
+  const char* error = updateError;
+  updateError = "no_file";
+  if (error[0]) return sendError(400, error);
+  sendOk();
+  updater::restartSoon();
 }
 
 void postTime() {
@@ -194,7 +263,9 @@ void postSettings() {
     next.tzName = tzName;
   }
   if (!config::save(next)) return sendError(500, "save_failed");
+  bool renamed = next.name != cfg->name;
   *cfg = next;
+  if (renamed) network::nameChanged();
   wall_clock::setTimeZone(cfg->tz.c_str());
   sendOk();
 }
@@ -308,6 +379,10 @@ void begin(Config& c) {
   server.on("/api/logs/file", HTTP_GET, getLogFile);
   server.on("/api/wifi", HTTP_POST, postWifi);
   server.on("/api/wifi/forget", HTTP_POST, postForget);
+  server.on("/api/update", HTTP_POST, postUpdate, receiveUpdate);
+  server.on("/api/update/start", HTTP_POST, postUpdateStart);
+  server.on("/api/update/check", HTTP_POST, postUpdateCheck);
+  server.on("/api/update/cancel", HTTP_POST, postUpdateCancel);
   server.on("/api/time", HTTP_POST, postTime);
   server.on("/api/settings", HTTP_POST, postSettings);
   server.onNotFound(notFound);

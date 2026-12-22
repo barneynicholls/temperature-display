@@ -19,6 +19,17 @@ async function postJson(path, data) {
   return body;
 }
 
+// The device's address for a name, by the same rule as core::hostName.
+function hostName(name) {
+  return (name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-/, '').slice(0, 24).replace(/-$/, '')
+    || 'temperature') + '.local';
+}
+
+// Shows the address under a name field as it is typed.
+function showAddress(input, output) {
+  output.textContent = 'http://' + hostName(input.value);
+}
+
 // The device's clock library takes a rule such as "GMT0BST,M3.5.0/1,M10.5.0"
 // and not a name such as "Europe/London", so work the rule out from this
 // browser's own clock changes this year.

@@ -4,7 +4,7 @@
 #include <string.h>
 
 #include "digits.h"
-#include "setup_qr.h"
+#include "qr.h"
 
 namespace {
 
@@ -88,6 +88,27 @@ void drawStatus(U8G2& u, const screens::Status& status) {
   } else {
     smallRight(u, 127, 4, "No SD or Wi-Fi");
   }
+}
+
+// A code for the page at this address, 48 pixels square with its white border.
+void drawQr(U8G2& u, const char* address) {
+  char url[core::kQrMaxText + 1];
+  snprintf(url, sizeof(url), "HTTP://%s", address);
+  uint32_t rows[core::kQrSize];
+  if (!core::makeQr(url, rows)) return;
+  u.drawBox(0, 16, 48, 48);
+  u.setDrawColor(0);
+  for (int y = 0; y < core::kQrSize; ++y) {
+    for (int x = 0; x < core::kQrSize; ++x) {
+      if (rows[y] >> (core::kQrSize - 1 - x) & 1) u.drawBox(3 + x * 2, 19 + y * 2, 2, 2);
+    }
+  }
+  u.setDrawColor(1);
+}
+
+void drawProgress(U8G2& u, int percent) {
+  u.drawFrame(0, 55, kWidth, 6);
+  u.drawBox(0, 55, kWidth * percent / 100, 6);
 }
 
 void setupTitle(U8G2& u, const char* step) {
@@ -184,16 +205,32 @@ void chart(U8G2& u, const Chart& c) {
   smallRight(u, 127, 56, "Now");
 }
 
-void connection(U8G2& u, const char* address, const char* network, const char* card) {
-  small(u, 0, 4, "Open on your phone");
-  medium(u, 19, address);
-  small(u, 0, 38, "Wi-Fi");
-  char fitted[40];
-  snprintf(fitted, sizeof(fitted) - 3, "%s", network);
-  shorten(u, fitted, 90);
-  smallRight(u, 127, 38, fitted);
-  small(u, 0, 52, "SD card");
-  smallRight(u, 127, 52, card);
+void connection(U8G2& u, const char* address, const char* host, const char* network, int bars) {
+  constexpr int kLeft = 54;
+  constexpr int kLine = 12;  // characters that fit beside the code
+  small(u, 0, 4, address);
+  drawBars(u, bars);
+  drawQr(u, address);
+
+  // Break a long name after the last hyphen that fits.
+  int length = strlen(host);
+  int first = length;
+  if (length > kLine) {
+    first = kLine;
+    for (int i = 0; i < kLine; ++i) {
+      if (host[i] == '-' && length - i - 1 <= kLine) first = i + 1;
+    }
+  }
+  char text[40];
+  int y = 18;
+  snprintf(text, sizeof(text), "%.*s", first, host);
+  small(u, kLeft, y, text);
+  if (first < length) small(u, kLeft, y += 10, host + first);
+  small(u, kLeft, y + 10, ".local");
+
+  snprintf(text, sizeof(text) - 3, "%s", network);
+  shorten(u, text, kWidth - kLeft);
+  small(u, kLeft, 54, text);
 }
 
 void setupJoin(U8G2& u, const char* network, const char* password) {
@@ -206,15 +243,7 @@ void setupJoin(U8G2& u, const char* network, const char* password) {
 
 void setupOpenPage(U8G2& u) {
   setupTitle(u, "2 of 3");
-  u.drawBox(0, 16, 48, 48);
-  u.setDrawColor(0);
-  for (int row = 0; row < 21; ++row) {
-    uint32_t bits = pgm_read_dword(&SETUP_QR[row]);
-    for (int column = 0; column < 21; ++column) {
-      if (bits >> (20 - column) & 1) u.drawBox(3 + column * 2, 19 + row * 2, 2, 2);
-    }
-  }
-  u.setDrawColor(1);
+  drawQr(u, "192.168.4.1");
   small(u, 54, 18, "Page not");
   small(u, 54, 28, "open? Scan");
   small(u, 54, 38, "or visit");
@@ -224,22 +253,24 @@ void setupOpenPage(U8G2& u) {
 void setupChoose(U8G2& u) {
   setupTitle(u, "3 of 3");
   small(u, 0, 18, "On your phone");
-  medium(u, 29, "Pick your Wi-Fi");
-  small(u, 0, 53, "then type password");
+  medium(u, 29, "Name it, then");
+  small(u, 0, 53, "pick your Wi-Fi");
 }
 
-void connecting(U8G2& u, const char* network, int percent) {
-  small(u, 0, 4, "Connecting to");
+void connecting(U8G2& u, const char* network, const char* step, int percent) {
+  small(u, 0, 4, "Connecting");
+  smallRight(u, 127, 4, step);
   medium(u, 20, network);
-  u.drawFrame(0, 55, kWidth, 6);
-  u.drawBox(0, 55, kWidth * percent / 100, 6);
+  if (step[0]) small(u, 0, 42, "Saved network");
+  drawProgress(u, percent);
 }
 
-void connected(U8G2& u, const char* address) {
-  small(u, 0, 4, "Connected");
-  medium(u, 21, address);
-  small(u, 0, 42, "Open this address");
-  small(u, 0, 54, "on your phone");
+void noNetwork(U8G2& u, const char* setupNetwork, const char* password) {
+  small(u, 0, 4, "No saved Wi-Fi here");
+  small(u, 0, 18, "To add one, join");
+  medium(u, 29, setupNetwork);
+  small(u, 0, 53, "Password");
+  smallRight(u, 127, 53, password);
 }
 
 void failed(U8G2& u, const char* network, const char* advice1, const char* advice2) {
@@ -247,6 +278,36 @@ void failed(U8G2& u, const char* network, const char* advice1, const char* advic
   medium(u, 20, network);
   small(u, 0, 42, advice1);
   small(u, 0, 54, advice2);
+}
+
+void updateCode(U8G2& u, const char* code) {
+  small(u, 0, 4, "Update code");
+  small(u, 0, 18, "Type on your phone");
+  char half[4];
+  snprintf(half, sizeof(half), "%s", code);
+  int x = drawDigits(u, DIGITS_CODE, DIGITS_CODE_GAP, 0, 30, half);
+  drawDigits(u, DIGITS_CODE, DIGITS_CODE_GAP, x + 9, 30, code + 3);
+  small(u, 0, 56, "Not you? Ignore it");
+}
+
+void updating(U8G2& u, const char* version, int percent) {
+  char text[40];
+  small(u, 0, 4, "Updating");
+  snprintf(text, sizeof(text), "%d%%", percent);
+  smallRight(u, 127, 4, text);
+  snprintf(text, sizeof(text), "Version %s", version);
+  medium(u, 20, text);
+  small(u, 0, 42, "Keep it plugged in");
+  drawProgress(u, percent);
+}
+
+void updateFailed(U8G2& u, const char* version) {
+  char text[40];
+  small(u, 0, 4, "Update failed");
+  snprintf(text, sizeof(text), "Still on %s", version);
+  medium(u, 20, text);
+  small(u, 0, 42, "Try again from");
+  small(u, 0, 54, "Settings");
 }
 
 }  // namespace screens

@@ -11,6 +11,7 @@
 #include "screens.h"
 #include "sensor.h"
 #include "storage.h"
+#include "updater.h"
 #include "wall_clock.h"
 #include "wifi_flow.h"
 
@@ -113,16 +114,25 @@ void showSetupStep(const Config& c) {
   }
 }
 
-// Reading for 20 s, then the chart and the connection for 5 s each. A problem
-// keeps the reading up, because that is where it is shown.
+void showConnection() {
+  screens::connection(u, network::address().c_str(), network::host(), network::ssid().c_str(),
+                      network::signalBars());
+}
+
+// Reading for 20 s, the chart for 5 s and the connection for 10 s. A problem keeps
+// the reading up, because that is where it is shown.
 void showEveryday(const Config& c) {
   bool fahrenheit = c.unit == 'F';
-  uint32_t turn = (millis() - everydaySince) % 30000;
+  uint32_t elapsed = millis() - everydaySince;
+  uint32_t turn = elapsed % 35000;
   bool joined = network::state() == WifiState::Connected && WiFi.status() == WL_CONNECTED;
 
-  if (!joined && network::portalOpen() && turn >= 25000) {
-    // Out of reach of the saved network, for example after a new router.
-    showSetupStep(c);
+  if (!joined && network::portalOpen()) {
+    if (elapsed % 30000 < 20000) {
+      showReading(fahrenheit);
+    } else {
+      screens::noNetwork(u, network::apName().c_str(), c.apPassword.c_str());
+    }
   } else if (!joined || !sensor::latest() || storage::error()[0] || turn < 20000) {
     showReading(fahrenheit);
   } else if (turn < 25000) {
@@ -130,8 +140,13 @@ void showEveryday(const Config& c) {
     bool enough = points.size() > 0 && platform::uptime() - points[0].uptime >= kChartNeeds;
     enough ? showChart(fahrenheit) : showReading(fahrenheit);
   } else {
-    screens::connection(u, network::address().c_str(), network::ssid().c_str(), "Saving");
+    showConnection();
   }
+}
+
+void showConnecting(const char* step) {
+  uint32_t percent = network::inState() * 100 / core::WifiFlow::kConnectTimeout;
+  screens::connecting(u, network::ssid().c_str(), step, percent > 100 ? 100 : percent);
 }
 
 void showFailure() {
@@ -164,11 +179,19 @@ void loop(const Config& c) {
   WifiState state = network::state();
   bool wasEveryday = everyday;
   everyday = false;
-  if (network::joiningNew()) {
-    uint32_t percent = network::inState() * 100 / core::WifiFlow::kConnectTimeout;
-    screens::connecting(u, network::ssid().c_str(), percent > 100 ? 100 : percent);
+  uint8_t number, count;
+  if (updater::code().active(millis())) {
+    screens::updateCode(u, updater::code().text());
+  } else if (updater::failedRecently()) {
+    screens::updateFailed(u, FIRMWARE_VERSION);
+  } else if (network::joiningNew()) {
+    showConnecting("");
+  } else if (network::joiningSaved(number, count) && !network::portalOpen()) {
+    char step[12];
+    snprintf(step, sizeof(step), "%u of %u", number, count);
+    showConnecting(step);
   } else if (network::justSetUp()) {
-    screens::connected(u, network::address().c_str());
+    showConnection();
   } else if (state == WifiState::Failed && network::inState() < kFailedFor) {
     showFailure();
   } else if (state == WifiState::Setup || state == WifiState::Failed ||
@@ -179,6 +202,13 @@ void loop(const Config& c) {
     if (!wasEveryday) everydaySince = millis();
     showEveryday(c);
   }
+  u.sendBuffer();
+}
+
+void showUpdating(const char* version, int percent) {
+  if (!found) return;
+  u.clearBuffer();
+  screens::updating(u, version, percent);
   u.sendBuffer();
 }
 

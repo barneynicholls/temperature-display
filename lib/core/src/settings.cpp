@@ -26,8 +26,13 @@ bool validWifiPassword(const char* password) {
 }
 
 bool validDeviceName(const char* name) {
-  size_t n = strlen(name);
-  return n >= 1 && n <= 24 && printable(name);
+  int characters = 0;
+  for (; *name; ++name) {
+    unsigned char c = static_cast<unsigned char>(*name);
+    if (c < 0x20 || c == 0x7f) return false;
+    if ((c & 0xc0) != 0x80) ++characters;  // not the inside of a longer character
+  }
+  return characters >= 1 && characters <= 32;
 }
 
 bool validTimeZone(const char* tz) {
@@ -52,7 +57,7 @@ void hostName(char* out, size_t size, const char* deviceName) {
   while (n > 0 && out[n - 1] == '-') --n;
   out[n] = '\0';
   if (n == 0) {
-    strncpy(out, "tempdisplay", size - 1);
+    strncpy(out, "temperature", size - 1);
     out[size - 1] = '\0';
   }
 }

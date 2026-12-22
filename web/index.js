@@ -8,6 +8,7 @@ let status = null;
 let points = [];  // {time, temp, humid}, in the chosen unit
 let end = 0;      // the time at the right edge of the charts
 let files = [];
+let updating = false;
 
 const degrees = (celsius) => Math.round(status.settings.unit === 'F' ? celsius * 1.8 + 32 : celsius);
 const clock = (seconds) => new Date(seconds * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
@@ -21,7 +22,7 @@ function every(seconds) {
 }
 
 function showStatus() {
-  const { reading, settings, sd, wifi } = status;
+  const { reading, settings, sd } = status;
   setText('name', settings.name);
   document.title = settings.name;
   const shown = reading ? degrees(reading.temperature_c) + '°' : '--';
@@ -43,20 +44,8 @@ function showStatus() {
   setText('note', note);
   byId('note').className = 'small ' + (reading && !sd.error ? 'muted' : 'bad');
 
-  setText('wifi', wifi.ip ? `${wifi.ssid}, ${wifi.ip}` : 'Not connected');
   setText('card', sd.error ? 'Not saving. Check the card' : 'Saving readings');
   setText('zone', settings.tz_name.split('/').pop().replace(/_/g, ' ') + ', set from your phone');
-}
-
-function fillSettings() {
-  const { name, unit, log_interval_s: interval } = status.settings;
-  byId('set-name').value = name;
-  byId('set-unit').value = unit;
-  const select = byId('set-every');
-  if (![...select.options].some((o) => Number(o.value) === interval)) {
-    select.append(new Option(every(interval), interval));
-  }
-  select.value = interval;
 }
 
 // An axis from round numbers with some room above and below the data.
@@ -170,14 +159,22 @@ function showFiles(count) {
   }));
 }
 
+function show(view) {
+  for (const main of document.querySelectorAll('main')) main.hidden = main.id !== view;
+  scrollTo(0, 0);
+}
+
 function showTab() {
+  if (updating) return;
   const tab = ['history', 'settings'].find((id) => location.hash === '#' + id) || 'now';
-  for (const main of document.querySelectorAll('main')) main.hidden = main.id !== tab;
+  byId('name').hidden = false;
+  document.querySelector('nav').hidden = false;
+  show(tab);
+  if (tab === 'settings' && status) openSettings();
   for (const link of document.querySelectorAll('nav a')) {
     if (link.hash === '#' + tab) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  scrollTo(0, 0);
 }
 
 async function loadStatus() {
@@ -208,31 +205,7 @@ async function loadFiles() {
   showFiles(FILES_SHOWN);
 }
 
-async function save(event) {
-  event.preventDefault();
-  const button = byId('save');
-  button.disabled = true;
-  byId('save-problem').hidden = true;
-  try {
-    await postJson('/api/settings', {
-      name: byId('set-name').value,
-      unit: byId('set-unit').value,
-      log_interval_s: Number(byId('set-every').value),
-    });
-    button.textContent = 'Saved';
-    await loadStatus();
-    await loadHistory();
-  } catch (error) {
-    setText('save-problem', error.message === 'bad_name'
-      ? 'Use only plain letters, numbers and symbols in the name.' : 'That was not saved. Try again.');
-    byId('save-problem').hidden = false;
-  }
-  button.disabled = false;
-}
-
 addEventListener('hashchange', showTab);
-byId('form').addEventListener('submit', save);
-byId('form').addEventListener('input', () => setText('save', 'Save'));
 byId('when').addEventListener('input', showPoint);
 byId('older').addEventListener('click', () => showFiles(files.length));
 for (const chart of document.querySelectorAll('.scrub')) {
@@ -250,7 +223,9 @@ async function start() {
   fillSettings();
   await loadHistory().catch(() => {});
   await loadFiles().catch(() => {});
-  setInterval(loadStatus, 10000);
-  setInterval(() => loadHistory().catch(() => {}), 300000);
+  if (location.hash === '#settings') openSettings();
+  // Leave the device to it while it installs an update.
+  setInterval(() => updating || loadStatus(), 10000);
+  setInterval(() => updating || loadHistory().catch(() => {}), 300000);
 }
-start();
+addEventListener('load', start);

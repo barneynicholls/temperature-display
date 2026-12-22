@@ -8,8 +8,24 @@
 </head>
 <body class="setup">
 
-<main id="choose">
-  <h1>Connect the display to your Wi-Fi</h1>
+<main id="naming" hidden>
+  <h1>Name your display</h1>
+  <p class="lead">Use the place it lives. The name also becomes its address on your Wi-Fi.</p>
+  <form id="name-form">
+    <div class="field">
+      <label for="name">Name</label>
+      <input id="name" maxlength="32" required autocomplete="off" aria-describedby="name-address">
+      <p class="small muted" id="name-address">Address: <b></b></p>
+    </div>
+    <p id="name-problem" class="bad" role="alert" hidden>That was not saved. Check that your phone is still on the display’s network, then try again.</p>
+    <button class="button">Next</button>
+  </form>
+</main>
+
+<main id="choose" hidden>
+  <a class="link" id="settings" href="/#settings" hidden>Settings</a>
+  <h1 id="choose-title">Connect the display to your Wi-Fi</h1>
+  <p id="wifi-failed" class="bad" role="alert" hidden></p>
   <p class="lead" id="searching" role="status">Searching for networks</p>
   <ul id="networks"></ul>
   <div class="split">
@@ -34,7 +50,7 @@
         <input id="password" type="password" maxlength="64" autocomplete="off" autocapitalize="none" spellcheck="false">
         <button id="show" type="button">Show</button>
       </div>
-      <p class="small muted">The password is stored on the display and is only used to join this network.</p>
+      <p class="small muted">The display saves this network and rejoins it by itself. It can remember up to 8.</p>
     </div>
     <button class="button" id="connect">Connect</button>
   </form>
@@ -43,16 +59,15 @@
 <main id="connecting" hidden>
   <h1 id="connecting-title"></h1>
   <div class="bar" role="progressbar" aria-label="Connecting"><div></div></div>
-  <p class="muted" role="status" id="connecting-note">This usually takes about 20 seconds. If your phone drops off the setup network, look at the display. It will show whether it connected.</p>
+  <p class="muted" role="status" id="connecting-note">This usually takes about 20 seconds. If this page stops responding, look at the display. It shows its address once it is connected.</p>
 </main>
 
 <main id="connected" hidden>
   <h1 id="connected-title"></h1>
   <p class="lead" id="connected-note"></p>
-  <div class="screen" aria-hidden="true"><div>Connected</div><strong id="screen-address"></strong>Open this address<br>on your phone</div>
   <div class="rows">
-    <div class="row"><div><h2>Address</h2><div class="muted" id="address"></div></div></div>
-    <div class="row"><div><h2>Or try</h2><div class="muted" id="host"></div></div></div>
+    <div class="row"><div><h2>Address</h2><div class="muted" id="host"></div></div></div>
+    <div class="row"><div><h2>If that doesn’t open</h2><div class="muted" id="address"></div></div></div>
   </div>
   <a class="button" id="open">Open the display</a>
 </main>

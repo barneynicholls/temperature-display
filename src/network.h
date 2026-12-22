@@ -1,5 +1,5 @@
-// Joins the saved Wi-Fi network, and runs the setup access point when there is
-// none or it cannot be reached.
+// Joins the strongest saved Wi-Fi network, and runs the setup access point when
+// none can be reached.
 #pragma once
 #include <Arduino.h>
 
@@ -12,9 +12,13 @@ void loop();
 
 core::WifiState state();
 const char* stateName();
-const char* error();  // why the last attempt failed, or ""
+// The last network in range that could not be joined. "" if none, and once it works
+// or another is picked.
+const String& failedSsid();
+const char* error();  // why it failed, or ""
 bool portalOpen();
-bool joiningNew();       // trying a network that was just entered
+bool joiningNew();       // trying a network that was just picked
+bool joiningSaved(uint8_t& number, uint8_t& count);  // trying saved network 1 of 2, and so on
 bool justSetUp();        // for a minute after that worked
 uint32_t inState();      // ms since the state last changed
 uint8_t phonesJoined();  // devices on the access point
@@ -26,6 +30,9 @@ String ssid();
 String address();  // on the local network, or "" when not joined
 const char* host();
 
-void submit(const String& ssid, const String& password);
-void forget();
+const SavedNetwork* findSaved(const String& ssid);
+void submit(const SavedNetwork& network);  // stored only if it works
+void forget(const String& ssid);
+void forgetAll();
+void nameChanged();  // applies the new .local address
 }  // namespace network
