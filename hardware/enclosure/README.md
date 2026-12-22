@@ -6,7 +6,7 @@ and is about 95 mm wide, 59 mm tall and 39 mm deep.
 ![Enclosure, front and back](enclosure.png)
 
 **Not printed yet, and the module sizes are partly estimates from photos.** The case follows
-board interface revision 0.1-draft2. Measure the modules and settle the board before printing
+board interface revision 0.1. Measure the modules and settle the board before printing
 the whole case.
 
 ## Print

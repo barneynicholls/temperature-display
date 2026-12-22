@@ -52,7 +52,7 @@ part "Front shell" {
   // Posts that the board rests on, with holes for the screws
   let posts_at = [[b.hole_mid, b.hole_in], [b.bw - b.hole_in, b.hole_in], [b.hole_in, b.bh - b.hole_in], [b.bw - b.hole_in, b.bh - b.hole_in]]
   sketch posts_plan on xz {
-    posts = repeat(circle(d: 6), at: posts_at)
+    posts = repeat(circle(d: 5.6), at: posts_at)
     pilots = repeat(circle(d: pilot), at: posts_at)
     rings = posts - pilots
   }
