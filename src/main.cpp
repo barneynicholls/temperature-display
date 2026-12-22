@@ -1,6 +1,7 @@
 #include <Arduino.h>
 
 #include "board.h"
+#include "button.h"
 #include "config.h"
 #include "display.h"
 #include "history.h"
@@ -14,8 +15,6 @@
 #include "web.h"
 
 namespace {
-
-constexpr uint32_t kForgetHold = 5000;  // ms
 
 Config cfg;
 core::Averager logAverage;
@@ -34,17 +33,20 @@ void handleReadings() {
   }
 }
 
-// Holding the button for five seconds erases all the saved networks.
+// A short press shows the next screen. A long hold erases all the saved networks.
 void handleButton() {
-  static uint32_t pressedAt = 0;
-  static bool done = false;
-  if (digitalRead(board::kButton) == HIGH) {
-    pressedAt = millis();
-    done = false;
-  } else if (!done && millis() - pressedAt >= kForgetHold) {
-    done = true;
-    network::forgetAll();
+  static core::Button button;
+  switch (button.update(digitalRead(board::kButton) == LOW, millis())) {
+    case core::Button::Event::None:
+      break;
+    case core::Button::Event::Pressed:
+      display::next();
+      break;
+    case core::Button::Event::Held:
+      network::forgetAll();
+      break;
   }
+  display::setHolding(button.holding());
 }
 
 }  // namespace

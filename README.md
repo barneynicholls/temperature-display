@@ -51,8 +51,20 @@ setup page opens, or go to http://192.168.4.1. Name the device, then pick your W
 
 The device remembers up to eight networks in its own flash and joins the strongest one
 in range. Add, change or forget them in Settings. A ninth replaces the oldest. If none
-is in range, the setup network comes back while the device keeps looking. Holding the
-setup button for five seconds erases them all.
+is in range, the setup network comes back while the device keeps looking. The button
+can erase them all.
+
+## Button
+
+An optional push button connects D3 to GND on the D1 mini. An ESP32-C3 uses its BOOT
+button (GPIO9).
+
+- **Short press:** shows the next screen and stays there for 30 seconds.
+- **Hold for five seconds:** erases the saved Wi-Fi networks. A countdown shows, and
+  letting go cancels it. The name and other settings are kept.
+
+Do not hold it while plugging in or resetting the board, or the board will wait for a
+USB flash instead of starting.
 
 ## Address
 
