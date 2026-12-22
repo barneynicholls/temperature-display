@@ -1,15 +1,15 @@
 {
-  "version": "0.1.0-beta4",
+  "version": "0.1.0-beta5",
   "builds": {
     "d1_mini": {
       "path": "firmware/d1_mini/firmware.bin",
-      "size": 484112,
-      "md5": "f1673e83f5e00c9b43ba3d4e47e2bf34"
+      "size": 485152,
+      "md5": "bfdb0d8c92b7f920628982b13f748cd1"
     },
     "esp32c3": {
       "path": "firmware/esp32c3/firmware.bin",
-      "size": 1057568,
-      "md5": "9d21ed94aca8c952aa40251c827e5c3d"
+      "size": 1060048,
+      "md5": "9c0cdcb7a22b45ab5c31fe6ad4e88e14"
     }
   }
 }
