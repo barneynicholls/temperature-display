@@ -1,0 +1,17 @@
+partdown 2
+part "Screen module" {
+  use b = part("carrier.part")
+  // rough: scaled from a photo, not measured
+  material "FR4" (density: 0.00185 g/mm3)
+  color "#5a6068"
+  bought
+  param size: length = 25.2 in 20..30 "Module, square"
+  sketch pins_plan on xz { outline = rect(10.2, 2.5, center: [b.oled_x, b.oled_z + 10.8]) }
+  pins = extrude(pins_plan, b.front_h - 2.8)
+  sketch pcb_plan on xz(b.front_h - 2.9) { outline = rect(size, size, center: [b.oled_x, b.oled_z - 0.3], corner: 1) }
+  pcb = extrude(pcb_plan, 1.2)
+  sketch glass_plan on xz(b.front_h - 1.7) { outline = rect(24.7, 16.9, center: [b.oled_x, b.oled_z - 0.7]) }
+  glass = extrude(glass_plan, 1.7)
+  color glass.end "#16263c"
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

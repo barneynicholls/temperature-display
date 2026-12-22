@@ -1,0 +1,104 @@
+partdown 2
+part "Front shell" {
+  use b = part("carrier.part")
+  material "PLA"
+  color "#e9e4d8"
+  made by print(walls: 3, infill: 15)
+  or made by print, material "PETG"
+  or made by print(process: "SLS"), material "PA12"
+
+  param lean: angle = 12 in 0..20 "Lean back"
+  param wall: length = 2.4 in 1.6..4 "Wall thickness"
+  param gap: length = 0.8 in 0.4..2 "Room around the board"
+  param usb_gap: length = 1.8 in 0.4..4 "Room beside the USB end"
+  param top_gap: length = 2.8 in 0.8..5 "Room above the board"
+  param back_gap: length = 3.5 in 1..8 "Room behind the parts, for air and the USB plug"
+  param corner: length = 6 in 3..10 "Corner radius"
+  param pilot: length = 2.1 in 1.9..2.4 "Hole that the M2.5 screws bite into"
+  param plug_w: length = 12.5 in 9..16 "USB plug opening, long way"
+  param plug_h: length = 8.5 in 6..12 "USB plug opening, short way"
+  param cap_w: length = 12 in 6..20 "Button cap length"
+  param cap_d: length = 5 in 4..8 "Button cap depth"
+  param slip: length = 0.35 in 0.2..0.6 "Room around the button cap"
+
+  // Depths count toward the back, from the front of the board
+  let face_in = b.front_h + 0.5
+  let face_out = face_in + wall
+  let rim = b.bt + b.back_h + back_gap
+  let left = -gap - wall
+  let right = b.bw + usb_gap + wall
+  let top = b.bh + top_gap + wall
+  let slope = tan(lean)
+  let low_back = -gap - wall
+  let low_rim = low_back - wall * slope
+  let low_front = low_rim - (face_out + rim) * slope
+  let mid_x = (left + right) / 2
+  let wide = right - left
+
+  // The bottom slopes, so the case leans back on the desk
+  sketch front_outline on xz(face_out) { outline = rect(wide, top - low_front, center: [mid_x, (top + low_front) / 2], corner: corner) }
+  sketch rim_outline on xz(-rim) { outline = rect(wide, top - low_rim, center: [mid_x, (top + low_rim) / 2], corner: corner) }
+  body = loft([front_outline, rim_outline])
+  // Bevel around the face, which also hides the first layer's spread
+  face_bevel = chamfer(edges(body.start, body.sides), 1.2)
+
+  // Hollow, with the same wall all round
+  let in_front = low_front + wall * slope + wall
+  let in_over = low_rim + wall + slope
+  sketch hollow_front on xz(face_in) { outline = rect(wide - 2 * wall, top - wall - in_front, center: [mid_x, (top - wall + in_front) / 2], corner: corner - wall) }
+  sketch hollow_rim on xz(-rim - 1) { outline = rect(wide - 2 * wall, top - wall - in_over, center: [mid_x, (top - wall + in_over) / 2], corner: corner - wall) }
+  hollow = cut(loft: [hollow_front, hollow_rim])
+
+  // Posts that the board rests on, with holes for the screws
+  let posts_at = [[b.hole_mid, b.hole_in], [b.bw - b.hole_in, b.hole_in], [b.hole_in, b.bh - b.hole_in], [b.bw - b.hole_in, b.bh - b.hole_in]]
+  sketch posts_plan on xz {
+    posts = repeat(circle(d: 6), at: posts_at)
+    pilots = repeat(circle(d: pilot), at: posts_at)
+    rings = posts - pilots
+  }
+  posts = extrude(posts_plan, face_in + 0.1)
+
+  // Wall that keeps the D1 mini's warm air away from the sensor. The lower part passes through the gap in the board.
+  sketch divider_plan on yz((b.gap_l + b.gap_r) / 2 - 0.8) {
+    front_part = polygon([[-face_in - 0.5, in_front - 0.6], [-0.7, low_rim - (rim + 0.7) * slope + 1.2], [-0.7, top - wall + 0.6], [-face_in - 0.5, top - wall + 0.6]])
+    back_part = polygon([[-1.5, low_rim - (rim + 1.5) * slope + 1.2], [rim - 3, low_rim - 3 * slope + 1.2], [rim - 3, b.gap_z - 1.6], [-1.5, b.gap_z - 1.6]])
+    divider = front_part + back_part
+  }
+  divider = extrude(divider_plan, 1.4)
+
+  // Window over the lit part of the screen, sloped so it can be read from the side
+  let land = 1.2
+  sketch window_in on xz(face_in + land) { window = rect(23.4, 12.6, center: [b.oled_x, b.oled_z], corner: 0.8) }
+  sketch window_out on xz(face_out + 0.01) { window = rect(23.4 + 3, 12.6 + 3, center: [b.oled_x, b.oled_z], corner: 2.3) }
+  window_slope = cut(loft: [window_in, window_out])
+  sketch window_plan on xz(face_out) { window = rect(23.4, 12.6, center: [b.oled_x, b.oled_z], corner: 0.8) }
+  window = cut(window_plan, depth: wall + 0.2)
+
+  // Slots that let room air reach the sensor
+  let vent_low = 1
+  let vent_high = b.bh - b.hole_in - 5
+  sketch face_vents_plan on xz(face_out) { slots = repeat(slot(from: [0, vent_low], to: [0, vent_high], width: 2), at: [[2.5, 0], [6.5, 0], [10.5, 0], [14.5, 0]]) }
+  face_vents = cut(face_vents_plan, depth: wall + 0.2)
+  sketch side_vents_plan on yz(0.1 - gap) { slots = repeat(slot(from: [0, vent_low + 3], to: [0, vent_high], width: 2), at: row(from: [-face_in + 3, 0], to: [rim - 6, 0], count: 7)) }
+  side_vents = cut(side_vents_plan, depth: gap + wall + 1)
+
+  // Opening for the whole USB plug, so it can reach the socket behind the wall. The cover closes its back edge.
+  let plug_low = b.bt + b.usb_h - plug_h / 2
+  sketch plug_plan on yz(right + 1) { plug = rect(rim + 4 - plug_low, plug_w, center: [(rim + 4 + plug_low) / 2, b.usb_z], corner: 2) }
+  plug = cut(plug_plan, depth: wall + usb_gap + 1)
+
+  // Opening for the memory card, wide enough for a fingertip to push or pull it
+  let card_y = b.bt + b.sd_h
+  sketch dip_low on xy(top - wall + land) { dip = slot(from: [b.sd_x - 4, card_y], to: [b.sd_x + 4, card_y], width: 8) }
+  sketch dip_high on xy(top + 0.01) { dip = slot(from: [b.sd_x - 4, card_y], to: [b.sd_x + 4, card_y], width: 11) }
+  dip = cut(loft: [dip_low, dip_high])
+  sketch card_plan on xy(top) { card = slot(from: [b.sd_x - 4, card_y], to: [b.sd_x + 4, card_y], width: 8) }
+  card = cut(card_plan, depth: wall + 0.2)
+
+  // Hole for the button cap
+  sketch cap_plan on xy(top + 1) { cap = rect(cap_w + 2 * slip, cap_d + 2 * slip, center: [b.btn_x, -b.btn_h], corner: 2 + slip) }
+  cap = cut(cap_plan, depth: wall + 1.5)
+
+  frame print_bed = place(body.start, at: [0, 0])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

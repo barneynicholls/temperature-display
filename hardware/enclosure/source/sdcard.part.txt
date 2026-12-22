@@ -1,0 +1,23 @@
+partdown 2
+part "Micro SD module" {
+  use b = part("carrier.part")
+  // rough: scaled from a photo
+  material "FR4" (density: 0.00185 g/mm3)
+  color "#2f5f9e"
+  bought
+  let mid = b.bt + b.sd_h
+  let face = b.bt + b.sd_back - 1.6
+  sketch pcb_plan on xz(-face) { outline = rect(18, 18, center: [b.sd_x, b.bh - 9], corner: 0.5) }
+  pcb = extrude(pcb_plan, 1.6, down: true)
+  // The card holder is on the side that faces the carrier
+  sketch socket_plan on xz(-face) { outline = rect(13, 14.5, center: [b.sd_x, b.bh + 2.3 - 7.25]) }
+  socket = extrude(socket_plan, face - mid + 0.9)
+  // Room for the card
+  sketch slot_plan on socket.top { slot = rect(11.2, 1, center: [b.sd_x, mid]) }
+  slot = cut(slot_plan, depth: 13.2)
+  sketch pins_plan on xz(-b.bt) { outline = rect(15.2, 2.5, center: [b.sd_x, b.bh - 16.6]) }
+  pins = extrude(pins_plan, face - b.bt + 0.1, down: true)
+  color pins "#5a6068"
+  color socket "#c9ccd0"
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

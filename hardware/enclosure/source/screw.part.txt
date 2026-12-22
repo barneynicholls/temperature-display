@@ -1,0 +1,14 @@
+partdown 2
+part "Flat-head screw" {
+  param length: length = 20 in 6..30 "Length, with the head"
+  material "304 stainless"
+  color "#b9bdc2"
+  bought
+  designation "ISO 14581 M2.5 x {length}"
+  sketch profile on xz { half = polygon([[0, 0], [2.35, 0], [2.35, 0.2], [1.2, 1.35], [1.2, length], [0, length]]) }
+  screw = revolve(profile, axis: y)
+  sketch hex_plan on screw.bottom { hex = ngon(6, across: 1.5) }
+  hex = cut(hex_plan, depth: 0.8)
+  // The head's face looks along -Z of this frame
+  frame head = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

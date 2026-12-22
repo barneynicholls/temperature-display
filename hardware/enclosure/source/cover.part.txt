@@ -1,0 +1,69 @@
+partdown 2
+part "Back cover" {
+  use b = part("carrier.part")
+  use s = part("shell.part")
+  material "PLA"
+  color "#e9e4d8"
+  made by print(walls: 3, infill: 15)
+  or made by print, material "PETG"
+  or made by print(process: "SLS"), material "PA12"
+
+  param play: length = 0.25 in 0.1..0.5 "Room around the lip"
+
+  param screw_len: length = 20 in 12..30 "M2.5 screw length, with its flat head"
+  param bite: length = 6.5 in 5..10 "Screw thread in the shell"
+
+  let out = s.rim + s.wall
+  // Plate that carries on the shell's shape
+  sketch in_outline on xz(-s.rim) { outline = rect(s.wide, s.top - s.low_rim, center: [s.mid_x, (s.top + s.low_rim) / 2], corner: s.corner) }
+  sketch out_outline on xz(-out) { outline = rect(s.wide, s.top - s.low_back, center: [s.mid_x, (s.top + s.low_back) / 2], corner: s.corner) }
+  plate = loft([in_outline, out_outline])
+  back_bevel = chamfer(edges(plate.end, plate.sides), 1)
+
+  // Lip that centres the cover in the shell
+  let lip_low = s.low_rim + s.wall + play
+  let lip_top = s.top - s.wall - play
+  sketch lip_plan on xz(-s.rim - 0.5) {
+    outer = rect(s.wide - 2 * s.wall - 2 * play, lip_top - lip_low, center: [s.mid_x, (lip_top + lip_low) / 2], corner: s.corner - s.wall - play)
+    ring = outer - offset(outer, -1.4)
+  }
+  lip = extrude(lip_plan, 3)
+
+  // Posts that press the board against the shell
+  let posts_at = [[b.hole_mid, b.hole_in], [b.hole_in, b.bh - b.hole_in], [b.bw - b.hole_in, b.bh - b.hole_in]]
+  sketch posts_plan on xz(-b.bt - 0.1) { posts = repeat(circle(d: 7.4), at: posts_at) }
+  posts = extrude(posts_plan, s.rim - b.bt + 0.5, down: true)
+  screws = hole(plate.end, at: [[-b.hole_mid, b.hole_in], [-b.hole_in, b.bh - b.hole_in], [-(b.bw - b.hole_in), b.bh - b.hole_in]], d: 2.9)
+  // Sinks the flat heads, so that common 20 mm screws reach. The cone prints without support.
+  sketch bores_plan on plate.end { bores = repeat(circle(d: 5.4), at: [[-b.hole_mid, b.hole_in], [-b.hole_in, b.bh - b.hole_in], [-(b.bw - b.hole_in), b.bh - b.hole_in]]) }
+  bores = cut(bores_plan, depth: out + bite - screw_len)
+  seats = chamfer(edges(bores.floor, screws[0].wall + screws[1].wall + screws[2].wall), 1.2)
+
+  // Stops the card module from bending back when a card goes in
+  sketch rib_plan on xz(-b.bt - b.sd_back - 0.4) { rib = rect(14, 2, center: [b.sd_x, b.bh - 4]) }
+  rib = extrude(rib_plan, s.rim - b.bt - b.sd_back, down: true)
+
+  // Upper part of the heat wall, behind the board
+  sketch divider_plan on yz((b.gap_l + b.gap_r) / 2 - 0.8) { divider = rect(s.rim - b.bt - 0.4, lip_top - b.gap_z + 0.8, center: [(s.rim + b.bt + 0.6) / 2, (lip_top + b.gap_z - 0.8) / 2]) }
+  divider = extrude(divider_plan, 1.4)
+
+  // Leaves the plug and the card their room
+  sketch plug_plan on yz(s.right - s.wall + 1) { plug = rect(6, s.plug_w + 1, center: [s.rim - 3, b.usb_z]) }
+  plug = cut(plug_plan, depth: 4)
+
+  // Air for the sensor on one side, and a way out for the D1 mini's heat on the other
+  sketch vents_plan on plate.end {
+    sensor = repeat(slot(from: [0, 1], to: [0, b.bh - b.hole_in - 5.5], width: 2), at: [[-2.5, 0], [-6.5, 0], [-10.5, 0], [-14.5, 0]])
+    warm = repeat(slot(from: [0, b.bh - 13], to: [0, b.bh - 5], width: 2), at: row(from: [-55, 0], to: [-79, 0], count: 7))
+    cool = repeat(slot(from: [0, 3], to: [0, 9], width: 2), at: row(from: [-55, 0], to: [-79, 0], count: 7))
+    vents = sensor + warm + cool
+  }
+  vents = cut(vents_plan, depth: s.wall + 0.2)
+
+  let seat_y = screw_len - bite
+  frame head_mid = place(origin: [b.hole_mid, seat_y, b.hole_in], z: [0, 1, 0], x: [1, 0, 0])
+  frame head_left = place(origin: [b.hole_in, seat_y, b.bh - b.hole_in], z: [0, 1, 0], x: [1, 0, 0])
+  frame head_right = place(origin: [b.bw - b.hole_in, seat_y, b.bh - b.hole_in], z: [0, 1, 0], x: [1, 0, 0])
+  frame print_bed = place(plate.end, at: [0, 0])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}
