@@ -36,6 +36,14 @@ class Ring {
       start_ = (start_ + 1) % N;
     }
   }
+  // Adds before the oldest entry. False when there is no room.
+  bool pushFront(const T& item) {
+    if (size_ == N) return false;
+    start_ = (start_ + N - 1) % N;
+    items_[start_] = item;
+    ++size_;
+    return true;
+  }
   void popFront() {
     if (size_ == 0) return;
     start_ = (start_ + 1) % N;
@@ -56,13 +64,14 @@ struct Range {
   int16_t high;
 };
 
-// Lowest and highest temperature at or after uptime since. False if there are none.
+// Lowest and highest temperature in the last maxAge seconds. False if there are none.
 template <uint16_t N>
-bool tempRange(const Ring<Reading, N>& readings, uint32_t since, Range& out) {
+bool tempRange(const Ring<Reading, N>& readings, uint32_t now, uint32_t maxAge,
+               Range& out) {
   bool found = false;
   for (uint16_t i = 0; i < readings.size(); ++i) {
     const Reading& r = readings[i];
-    if (r.uptime < since) continue;
+    if (now - r.uptime > maxAge) continue;
     if (!found || r.tempC10 < out.low) out.low = r.tempC10;
     if (!found || r.tempC10 > out.high) out.high = r.tempC10;
     found = true;

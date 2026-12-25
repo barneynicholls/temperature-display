@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.1.0-beta7",
+    "changes": [
+      "The 24-hour graph keeps what it recorded before the power went off. The time without power shows as a gap."
+    ]
+  },
+  {
     "version": "0.1.0-beta6",
     "changes": [
       "Settings is now a short list. Name, Wi-Fi, Readings and Software each open their own page.",

@@ -73,6 +73,7 @@ void loop() {
   web::loop();
   handleReadings();
   storage::loop();
+  history::loop();
   handleButton();
   updater::loop();
   display::loop(cfg);

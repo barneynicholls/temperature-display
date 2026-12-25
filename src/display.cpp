@@ -23,7 +23,6 @@ constexpr uint32_t kRedrawEvery = 500;  // ms
 constexpr uint32_t kCountdownRedraw = 200;  // ms
 constexpr uint32_t kStayFor = 30000;  // ms on a screen picked with the button
 constexpr uint32_t kFailedFor = 10000;  // ms
-constexpr uint32_t kDay = 24 * 60 * 60;
 constexpr uint32_t kChartNeeds = 2 * 60 * 60;  // s of history before the chart is shown
 
 U8G2_SSD1306_128X64_NONAME_F_HW_I2C u(U8G2_R0, U8X8_PIN_NONE, board::kI2cScl, board::kI2cSda);
@@ -50,11 +49,6 @@ void formatTime(char* out, size_t size, const char* format, time_t when) {
   strftime(out, size, format, &local);
 }
 
-uint32_t dayAgo() {
-  uint32_t uptime = platform::uptime();
-  return uptime > kDay ? uptime - kDay : 0;
-}
-
 void showReading(bool fahrenheit) {
   char clock[8] = "";
   char date[10] = "";
@@ -70,7 +64,7 @@ void showReading(bool fahrenheit) {
     r.temperature = core::wholeDegrees(lroundf(s->tempC * 10), fahrenheit);
     r.humidity = lroundf(s->humidity);
     core::Range range;
-    r.hasRange = core::tempRange(history::points(), dayAgo(), range);
+    r.hasRange = core::tempRange(history::points(), platform::uptime(), history::kDay, range);
     if (r.hasRange) {
       r.high = core::wholeDegrees(range.high, fahrenheit);
       r.low = core::wholeDegrees(range.low, fahrenheit);
@@ -89,8 +83,8 @@ void showChart(bool fahrenheit) {
   int previous = -1;
   for (uint16_t i = 0; i < points.size(); ++i) {
     uint32_t age = uptime - points[i].uptime;
-    if (age > kDay) continue;
-    int x = (kDay - age) * (screens::kChartColumns - 1) / kDay;
+    if (age > history::kDay) continue;
+    int x = (history::kDay - age) * (screens::kChartColumns - 1) / history::kDay;
     int value = core::wholeDegrees(points[i].tempC10, fahrenheit);
     if (first || value > chart.high) chart.high = value;
     if (first || value < chart.low) chart.low = value;
@@ -106,8 +100,8 @@ void showChart(bool fahrenheit) {
   char start[8] = "-24h";
   char middle[8] = "-12h";
   if (time_t now = wall_clock::now()) {
-    formatTime(start, sizeof(start), "%H:%M", now - kDay);
-    formatTime(middle, sizeof(middle), "%H:%M", now - kDay / 2);
+    formatTime(start, sizeof(start), "%H:%M", now - history::kDay);
+    formatTime(middle, sizeof(middle), "%H:%M", now - history::kDay / 2);
   }
   chart.start = start;
   chart.middle = middle;
