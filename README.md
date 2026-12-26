@@ -33,6 +33,11 @@ Windows may update the driver again later.
 [Arduino's help article](https://support.arduino.cc/hc/en-us/articles/13148652511260-avrdude-ser-open-can-t-set-com-state-for-COMn)
 explains the problem and how to stop that.
 
+## Hardware
+
+- [Breadboard layout](hardware/breadboard.md)
+- [Carrier board (PCB)](hardware/pcb/README.md), a first version that has not been made yet
+
 ## Build
 
 Install [PlatformIO](https://platformio.org/), then:
