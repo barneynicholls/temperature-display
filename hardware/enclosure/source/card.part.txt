@@ -1,0 +1,12 @@
+partdown 2
+part "Micro SD card" {
+  use b = part("carrier.part")
+  material "ABS"
+  color "#4a4f57"
+  bought
+  // rough: how far a card stands out of this holder is a guess
+  param out: length = 4.3 in 0..8 "Card above the board's top edge"
+  sketch card_plan on xz(-b.bt - b.sd_h + 0.4) { outline = rect(11, 15, center: [b.sd_x, b.bh + out - 7.5], corner: 0.8) }
+  card = extrude(card_plan, 0.8, down: true)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

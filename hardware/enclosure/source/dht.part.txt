@@ -1,0 +1,21 @@
+partdown 2
+part "DHT11 module" {
+  use b = part("carrier.part")
+  // rough: scaled from a photo, not measured. Its pins plug up into the carrier.
+  material "ABS"
+  color "#58a9cf"
+  bought
+  param long: length = 28.6 in 20..35 "Module length"
+  param wide: length = 13.3 in 10..20 "Module width"
+  sketch pcb_plan on xz { outline = rect(wide, long, center: [b.dht_x, b.dht_low + long / 2]) }
+  pcb = extrude(pcb_plan, 1.6, down: true)
+  sketch body_plan on xz { outline = rect(12.4, 16, center: [b.dht_x, b.dht_low + 9], corner: 0.8) }
+  body = extrude(body_plan, 6)
+  sketch pins_plan on xz { outline = rect(7.6, 11, center: [b.dht_x, b.dht_low + long + 4.5]) }
+  pins = extrude(pins_plan, 2.5)
+  sketch grid_plan on body.front { holes = repeat(rect(1.4, 1.4), at: grid(center: [b.dht_x, b.dht_low + 9], count: [4, 5], step: [2.6, 2.7])) }
+  grid = cut(grid_plan, depth: 1)
+  color pcb "#2f5f9e"
+  color pins "#5a6068"
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

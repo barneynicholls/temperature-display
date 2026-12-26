@@ -1,0 +1,43 @@
+partdown 2
+part "Carrier board" {
+  // rough: sizes marked "assumed" in the board design are not measured yet. Every other part reads its sizes from this file.
+  material "FR4" (density: 0.00185 g/mm3)
+  color "#2f6b4f"
+  bought
+
+  param bw: length = 88 in 60..120 "Board width"
+  param bh: length = 42 in 30..60 "Board height"
+  param bt: length = 1.6 in 0.8..2 "Board thickness"
+  param hole_in: length = 3.5 in 3..8 "Screw holes in from the edges"
+  param hole_mid: length = 24.5 in 15..50 "Lower middle screw hole, across"
+  param hole_d: length = 2.7 in 2.2..3.5 "Screw holes"
+  param cut_z: length = 29.2 in 10..45 "Sensor cutout height"
+  param gap_l: length = 18.4 in 10..40 "Heat gap, left side"
+  param gap_r: length = 21 in 10..40 "Heat gap, right side"
+  param gap_z: length = 35 in 10..45 "Heat gap, top"
+  param front_h: length = 14 in 5..18 "Tallest part on the front"
+  param back_h: length = 15 in 5..20 "Tallest part on the back"
+  param oled_x: length = 38.6 in 20..80 "Screen picture centre, across"
+  param oled_z: length = 28.7 in 10..40 "Screen picture centre, up"
+  param usb_z: length = 20.5 in 5..45 "USB socket centre, up"
+  param usb_h: length = 13.3 in 2..18 "USB socket centre, behind the board"
+  param sd_x: length = 38.6 in 10..70 "Card slot centre, across"
+  param sd_h: length = 10 in 1..15 "Card slot centre, behind the board"
+  param sd_back: length = 13.5 in 1..18 "Card module's far face, behind the board"
+  param btn_x: length = 66 in 10..80 "Button centre, across"
+  param btn_h: length = 3.5 in 2..10 "Button centre, in front of the board"
+  param btn_z: length = 43 in 20..60 "Button tip, up"
+  param dht_x: length = 10.5 in 5..60 "Sensor module centre, across"
+  param dht_low: length = 0.4 in 0..20 "Sensor module bottom, up"
+
+  // Front of the board is y = 0, and its lower left corner is the origin
+  sketch plan on xz {
+    outline = polygon([[gap_r, 0], [bw, 0], [bw, bh], [0, bh], [0, cut_z], [gap_l, cut_z], [gap_l, gap_z], [gap_r, gap_z]])
+    holes = repeat(circle(d: hole_d), at: [[hole_mid, hole_in], [bw - hole_in, hole_in], [hole_in, bh - hole_in], [bw - hole_in, bh - hole_in]])
+    board = outline - holes
+  }
+  board = extrude(plan, bt, down: true)
+  // Where the short screw under the D1 mini sits
+  frame low_hole = place(origin: [bw - hole_in, bt, hole_in], z: [0, 1, 0], x: [1, 0, 0])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

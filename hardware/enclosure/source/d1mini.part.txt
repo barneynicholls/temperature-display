@@ -1,0 +1,21 @@
+partdown 2
+part "Wemos D1 mini" {
+  use b = part("carrier.part")
+  // rough: published outline, plugged into 8.5 mm sockets, parts facing the back of the case
+  material "FR4" (density: 0.00185 g/mm3)
+  color "#2f5f9e"
+  bought
+  let deck = b.bt + b.usb_h - 2.4
+  sketch pcb_plan on xz(-deck) { outline = rect(34.2, 25.6, center: [b.bw - 17.1, b.usb_z], corner: 1) }
+  pcb = extrude(pcb_plan, 1.05, down: true)
+  sketch usb_plan on xz(-deck - 1) { shell = rect(5.6, 7.5, center: [b.bw - 2.3, b.usb_z]) }
+  usb = extrude(usb_plan, 2.7, down: true)
+  sketch chip_plan on xz(-deck - 1) { chip = rect(5, 5, center: [b.bw - 21, b.usb_z], turn: 45 deg) }
+  chip = extrude(chip_plan, 0.9, down: true)
+  sketch rows_plan on xz(-b.bt) { strips = repeat(rect(20.3, 2.5), at: [[b.bw - 16, b.usb_z - 11.43], [b.bw - 16, b.usb_z + 11.43]]) }
+  rows = extrude(rows_plan, deck - b.bt + 0.1, down: true)
+  color usb "#c9ccd0"
+  color rows "#5a6068"
+  color chip "#5a6068"
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

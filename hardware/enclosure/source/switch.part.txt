@@ -1,0 +1,13 @@
+partdown 2
+part "Push switch" {
+  use b = part("carrier.part")
+  // rough: common right-angle 6 x 6 mm switch
+  material "ABS"
+  color "#6b7078"
+  bought
+  sketch body_plan on xz { outline = rect(6.2, 4, center: [b.btn_x, b.btn_z - 4.5]) }
+  body = extrude(body_plan, b.btn_h + 3.1)
+  sketch tip_plan on body.top { tip = circle(d: 3.5, center: [b.btn_x, -b.btn_h]) }
+  tip = extrude(tip_plan, 2.5)
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

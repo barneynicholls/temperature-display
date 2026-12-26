@@ -1,0 +1,19 @@
+partdown 2
+part "Button cap" {
+  use b = part("carrier.part")
+  use s = part("shell.part")
+  material "PLA"
+  color "#e0563b"
+  made by print(walls: 3, infill: 100)
+  or made by print, material "PETG"
+  param proud: length = 1.2 in 0.5..3 "Cap above the case"
+  // Flange that stops the cap from falling out of the top
+  let under = s.top - s.wall - 0.2
+  sketch flange_plan on xy(b.btn_z + 0.1) { outline = rect(s.cap_w + 2.4, s.cap_d + 1.6, center: [b.btn_x, -b.btn_h], corner: 2) }
+  flange = extrude(flange_plan, under - b.btn_z - 0.1)
+  sketch cap_plan on flange.top { outline = rect(s.cap_w, s.cap_d, center: [b.btn_x, -b.btn_h], corner: 2) }
+  cap = extrude(cap_plan, s.wall + 0.2 + proud)
+  soft = chamfer(edges(cap.top), 0.6)
+  frame print_bed = place(flange.bottom, at: [0, 0])
+  frame o = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,13 @@
+partdown 2
+part "Pan-head screw" {
+  param length: length = 8 in 5..12 "Length under the head"
+  material "304 stainless"
+  color "#b9bdc2"
+  bought
+  designation "ISO 14583 M2.5 x {length}"
+  sketch profile on xz { half = polygon([[0, 2.1], [2.5, 2.1], [2.5, 0], [1.2, 0], [1.2, -length], [0, -length]]) }
+  screw = revolve(profile, axis: y)
+  sketch hex_plan on screw.top { hex = ngon(6, across: 1.5) }
+  hex = cut(hex_plan, depth: 0.9)
+  frame under = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}
