@@ -97,6 +97,9 @@ from the phone that opens the setup page. Readings taken earlier are dated once 
 time is known. If it is still unknown after 15 minutes they go to `undated.csv` with
 seconds since power-on.
 
+The last 24 hours for the graph are also kept in the board's own flash, so they survive a
+power cut with or without a card. They return once the device knows the time again.
+
 The web pages have no login. Anyone on the same network can open them.
 
 ## Web pages

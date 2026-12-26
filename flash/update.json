@@ -1,6 +1,12 @@
 {
-  "version": "0.1.0-beta6",
+  "version": "0.1.0-beta7",
   "changes": [
+    {
+      "version": "0.1.0-beta7",
+      "changes": [
+        "The 24-hour graph keeps what it recorded before the power went off. The time without power shows as a gap."
+      ]
+    },
     {
       "version": "0.1.0-beta6",
       "changes": [
@@ -35,13 +41,13 @@
   "builds": {
     "d1_mini": {
       "path": "firmware/d1_mini/firmware.bin",
-      "size": 488352,
-      "md5": "eeb8dbd1fc453ef6a4907e378b774be9"
+      "size": 490800,
+      "md5": "fbf68fc6aa87499840c749c5d7c7be2b"
     },
     "esp32c3": {
       "path": "firmware/esp32c3/firmware.bin",
-      "size": 1063264,
-      "md5": "31156f00b1519579ef35f89aa27f025d"
+      "size": 1081552,
+      "md5": "258d61dace16b31bd18dcad9bf603e58"
     }
   }
 }

@@ -2,9 +2,12 @@
 #include <string.h>
 #include <unity.h>
 
+#include <vector>
+
 #include "clock.h"
 #include "button.h"
 #include "log_format.h"
+#include "saved_history.h"
 #include "reading.h"
 #include "qr.h"
 #include "settings.h"
@@ -48,13 +51,64 @@ void test_ring_drops_oldest() {
 void test_temperature_range_skips_old_readings() {
   core::Ring<core::Reading, 4> ring;
   core::Range range;
-  TEST_ASSERT_FALSE(core::tempRange(ring, 0, range));
+  TEST_ASSERT_FALSE(core::tempRange(ring, 40, 20, range));
   ring.push({10, 300, 500});
   ring.push({20, 180, 500});
   ring.push({30, 220, 500});
-  TEST_ASSERT_TRUE(core::tempRange(ring, 20, range));
+  TEST_ASSERT_TRUE(core::tempRange(ring, 40, 20, range));
   TEST_ASSERT_EQUAL_INT(180, range.low);
   TEST_ASSERT_EQUAL_INT(220, range.high);
+}
+
+void test_chart_survives_a_power_cut() {
+  // Five readings, then two hours without power.
+  const uint32_t start = 1798214400;
+  core::Ring<core::Reading, 6> before;
+  std::vector<core::SavedPoint> flash;
+  for (int i = 0; i < 5; ++i) before.push({1000u + i * 300, static_cast<int16_t>(200 + i), 500});
+  for (int i = 0; i < 5; ++i) flash.push_back(core::savePoint(before[i], 2200, start + 1200));
+
+  // Back on for 40 s, with one new reading at 5 s, when the time becomes known.
+  core::Ring<core::Reading, 6> after;
+  after.push({5, 300, 500});
+  uint32_t now = start + 1200 + 7200;
+  for (int i = 5; i-- > 0;) TEST_ASSERT_TRUE(core::restorePoint(after, flash[i], 40, now, 86400));
+  TEST_ASSERT_EQUAL_UINT16(6, after.size());
+  for (int i = 0; i < 5; ++i) {
+    TEST_ASSERT_EQUAL_INT(200 + i, after[i].tempC10);
+    TEST_ASSERT_EQUAL_UINT32(start + i * 300, core::epochAt(after[i].uptime, 40, now));
+    TEST_ASSERT_EQUAL_UINT32(7200 + (4 - i) * 300, 40 - after[i].uptime);
+  }
+  core::Range range;
+  TEST_ASSERT_TRUE(core::tempRange(after, 40, 86400, range));
+  TEST_ASSERT_EQUAL_INT(200, range.low);
+
+  TEST_ASSERT_FALSE(core::restorePoint(after, flash[0], 40, now, 86400));  // full
+  core::Ring<core::Reading, 6> other;
+  TEST_ASSERT_FALSE(core::restorePoint(other, flash[0], 40, start + 90000, 86400));  // too old
+  TEST_ASSERT_FALSE(core::restorePoint(other, flash[0], 40, start - 10, 86400));     // not yet
+  other.push({5, 300, 500});
+  TEST_ASSERT_FALSE(core::restorePoint(other, {now - 35, 200, 500}, 40, now, 86400));
+}
+
+void test_csv_rows_read_back() {
+  for (uint32_t epoch : {1709164799u, 1709251200u, 1735689599u, 1798214435u, 4102444799u}) {
+    char row[64];
+    core::csvRow(row, sizeof(row), {7, -35, 471}, epoch);
+    uint32_t e;
+    int16_t temp, humidity;
+    TEST_ASSERT_TRUE(core::parseCsvRow(row, e, temp, humidity));
+    TEST_ASSERT_EQUAL_UINT32(epoch, e);
+    TEST_ASSERT_EQUAL_INT(-35, temp);
+    TEST_ASSERT_EQUAL_INT(471, humidity);
+    row[strlen(row) - 1] = 0;  // the power went while it was written
+    TEST_ASSERT_FALSE(core::parseCsvRow(row, e, temp, humidity));
+  }
+  uint32_t e;
+  int16_t temp, humidity;
+  for (const char* bad : {"", core::kCsvHeader, ",60,21.0,47.0", "2026-12-25T10:00:00Z,60,21.0"}) {
+    TEST_ASSERT_FALSE(core::parseCsvRow(bad, e, temp, humidity));
+  }
 }
 
 void test_whole_degrees() {
@@ -359,6 +413,8 @@ int main() {
   RUN_TEST(test_whole_degrees);
   RUN_TEST(test_earlier_readings_are_dated);
   RUN_TEST(test_csv_rows);
+  RUN_TEST(test_csv_rows_read_back);
+  RUN_TEST(test_chart_survives_a_power_cut);
   RUN_TEST(test_log_file_names);
   RUN_TEST(test_settings_limits);
   RUN_TEST(test_host_name);
